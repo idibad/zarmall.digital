@@ -102,18 +102,36 @@ export function subscribeProducts(onData: (products: Product[]) => void): () => 
   return () => listeners.delete(push);
 }
 
+/** Recursively strip `undefined` properties because Firestore rejects undefined field values */
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        clean[k] = stripUndefined(v);
+      }
+    }
+    return clean as T;
+  }
+  return value;
+}
+
 export async function saveProduct(product: Product): Promise<void> {
+  const cleanProduct = stripUndefined(product);
   if (isFirebaseConfigured && db) {
-    await setDoc(doc(db, 'products', product.id), product, { merge: true });
+    await setDoc(doc(db, 'products', cleanProduct.id), cleanProduct, { merge: true });
     return;
   }
   ensureLocalSeeded();
   const list = readLocal<Product[]>(STORAGE_KEYS.products, SEED_PRODUCTS);
-  const idx = list.findIndex((p) => p.id === product.id);
+  const idx = list.findIndex((p) => p.id === cleanProduct.id);
   if (idx >= 0) {
-    list[idx] = product;
+    list[idx] = cleanProduct;
   } else {
-    list.unshift(product);
+    list.unshift(cleanProduct);
   }
   writeLocal(STORAGE_KEYS.products, list);
 }
@@ -134,7 +152,7 @@ export async function seedProductsToFirebase(): Promise<number> {
   if (!isFirebaseConfigured || !db) return 0;
   const batch = writeBatch(db);
   for (const product of SEED_PRODUCTS) {
-    batch.set(doc(db, 'products', product.id), product, { merge: true });
+    batch.set(doc(db, 'products', product.id), stripUndefined(product), { merge: true });
   }
   await batch.commit();
   return SEED_PRODUCTS.length;
@@ -157,7 +175,21 @@ export interface PlaceOrderInput {
 export async function createOrder(input: PlaceOrderInput): Promise<Order> {
   const now = new Date().toISOString();
   const id = `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const order: Order = {
+  const sanitizedItems: CartItem[] = input.items.map((item) =>
+    stripUndefined({
+      productId: item.productId,
+      sku: item.sku,
+      name: item.name,
+      category: item.category,
+      price: item.price,
+      image: item.image,
+      ...(item.colorName ? { colorName: item.colorName } : {}),
+      ...(item.colorHex ? { colorHex: item.colorHex } : {}),
+      quantity: item.quantity,
+    })
+  );
+
+  const order: Order = stripUndefined({
     id,
     orderNumber: generateOrderNumber(),
     customerName: input.customerName.trim(),
@@ -166,7 +198,7 @@ export async function createOrder(input: PlaceOrderInput): Promise<Order> {
     city: input.city.trim(),
     address: input.address.trim(),
     deliveryNote: input.deliveryNote?.trim() || '',
-    items: input.items,
+    items: sanitizedItems,
     subtotal: input.subtotal,
     deliveryFee: input.deliveryFee,
     total: input.total,
@@ -175,28 +207,31 @@ export async function createOrder(input: PlaceOrderInput): Promise<Order> {
     adminNotes: '',
     createdAt: now,
     updatedAt: now,
-  };
+  });
 
   if (isFirebaseConfigured && db) {
     const batch = writeBatch(db);
-    batch.set(doc(db, 'orders', order.id), order);
+    batch.set(doc(db, 'orders', order.id), stripUndefined(order));
     // Non-PII public tracking mirror (no phone or street address exposed)
-    batch.set(doc(db, 'orderTracking', order.orderNumber), {
-      orderNumber: order.orderNumber,
-      city: order.city,
-      status: order.status,
-      total: order.total,
-      items: order.items.map((i) => ({
-        name: i.name,
-        colorName: i.colorName || '',
-        quantity: i.quantity,
-        price: i.price,
-      })),
-      courierName: '',
-      trackingNumber: '',
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-    });
+    batch.set(
+      doc(db, 'orderTracking', order.orderNumber),
+      stripUndefined({
+        orderNumber: order.orderNumber,
+        city: order.city,
+        status: order.status,
+        total: order.total,
+        items: sanitizedItems.map((i) => ({
+          name: i.name,
+          colorName: i.colorName || '',
+          quantity: i.quantity,
+          price: i.price,
+        })),
+        courierName: '',
+        trackingNumber: '',
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+      })
+    );
     await batch.commit();
     return order;
   }
@@ -237,10 +272,10 @@ export async function updateOrder(
   updates: Partial<Pick<Order, 'status' | 'adminNotes' | 'courierName' | 'trackingNumber'>>,
   orderNumber?: string
 ): Promise<void> {
-  const payload = {
+  const payload = stripUndefined({
     ...updates,
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   if (isFirebaseConfigured && db) {
     await updateDoc(doc(db, 'orders', orderId), payload);
