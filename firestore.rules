@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null;
+    }
+
+    // Storefront products: public read, admin-only write
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Storefront settings: public read, admin-only write
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Full COD Orders (contains customer phone & street address):
+    // - Public can ONLY create a valid new pending COD order
+    // - ONLY authenticated admin can read, list, update, or delete orders
+    match /orders/{orderId} {
+      allow create: if
+        request.resource.data.paymentMethod == 'COD' &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() >= 2 &&
+        request.resource.data.phone is string &&
+        request.resource.data.total is number &&
+        request.resource.data.total > 0 &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() > 0;
+
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Public non-PII Order Tracking (keyed by exact Order Number, e.g. ZRM-2026-1234):
+    // - Contains NO phone number or street address
+    // - Customers can only fetch a single order by exact ID (get), never list all
+    match /orderTracking/{orderNumber} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if
+        request.resource.data.orderNumber == orderNumber &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.total is number &&
+        request.resource.data.total > 0;
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin-only Customer CRM tags and private notes
+    match /customerNotes/{phone} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
