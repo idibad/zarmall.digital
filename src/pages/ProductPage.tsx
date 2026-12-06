@@ -76,6 +76,54 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setCopiedLink(false);
   }, [product.id, initialColor, gallery]);
 
+  // Dynamic per-product document title, meta description & Product JSON-LD
+  useEffect(() => {
+    const prevTitle = document.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    const prevDesc = descEl?.getAttribute('content') ?? '';
+
+    document.title = `${product.name} (${formatPKR(product.price)}) — ZARMALL`;
+    if (descEl) {
+      descEl.setAttribute(
+        'content',
+        `${product.name} — ${formatPKR(product.price)}. ${product.description} Cash on Delivery across Pakistan.`
+      );
+    }
+
+    const scriptId = 'zarmall-product-jsonld';
+    let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (!scriptEl) {
+      scriptEl = document.createElement('script');
+      scriptEl.id = scriptId;
+      scriptEl.type = 'application/ld+json';
+      document.head.appendChild(scriptEl);
+    }
+    scriptEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      sku: product.sku,
+      description: product.description,
+      image: `https://zarmall.digital/${product.image.replace(/^\.\//, '')}`,
+      brand: { '@type': 'Brand', name: 'ZARMALL' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'PKR',
+        price: product.price,
+        availability: product.inStock
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        url: `https://zarmall.digital/#/product/${product.id}`,
+      },
+    });
+
+    return () => {
+      document.title = prevTitle;
+      if (descEl && prevDesc) descEl.setAttribute('content', prevDesc);
+      document.getElementById(scriptId)?.remove();
+    };
+  }, [product]);
+
   const activeImage = gallery[activeIndex] || product.image;
 
   const relatedProducts = useMemo(() => {
