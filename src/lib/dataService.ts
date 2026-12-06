@@ -299,6 +299,39 @@ export async function updateOrder(
   }
 }
 
+export async function bulkUpdateOrders(
+  targetOrders: Pick<Order, 'id' | 'orderNumber'>[],
+  updates: Partial<Pick<Order, 'status' | 'courierName' | 'adminNotes'>>
+): Promise<void> {
+  if (targetOrders.length === 0) return;
+  const now = new Date().toISOString();
+  const payload = stripUndefined({ ...updates, updatedAt: now });
+
+  if (isFirebaseConfigured && db) {
+    // Chunk in batches of 200 (2 writes per order = 400 ops, safely below Firestore's 500-op batch limit)
+    for (let i = 0; i < targetOrders.length; i += 200) {
+      const slice = targetOrders.slice(i, i + 200);
+      const batch = writeBatch(db);
+      for (const ord of slice) {
+        batch.update(doc(db, 'orders', ord.id), payload);
+        const trackingPatch: Record<string, string> = { updatedAt: now };
+        if (updates.status !== undefined) trackingPatch.status = updates.status;
+        if (updates.courierName !== undefined) trackingPatch.courierName = updates.courierName;
+        batch.set(doc(db, 'orderTracking', ord.orderNumber), trackingPatch, { merge: true });
+      }
+      await batch.commit();
+    }
+    return;
+  }
+
+  ensureLocalSeeded();
+  const idSet = new Set(targetOrders.map((o) => o.id));
+  const all = readLocal<Order[]>(STORAGE_KEYS.orders, SEED_ORDERS).map((ord) =>
+    idSet.has(ord.id) ? { ...ord, ...payload } : ord
+  );
+  writeLocal(STORAGE_KEYS.orders, all);
+}
+
 export async function lookupCustomerOrders(queryText: string): Promise<Order[]> {
   const trimmed = queryText.trim();
   if (!trimmed) return [];

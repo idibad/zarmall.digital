@@ -3,12 +3,14 @@ import {
   ArrowLeft,
   Banknote,
   Clock,
+  FileText,
   LayoutDashboard,
   Lock,
   LogOut,
   Package,
   Settings,
   ShoppingBag,
+  Store,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -24,6 +26,7 @@ import {
 } from '../lib/dataService';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { formatDateShort, formatPKR, ORDER_STATUS_FLOW, ORDER_STATUS_META } from '../lib/format';
+import { openBatchCodSlipsPdf } from '../lib/slipPrinter';
 import { BrandLogo } from '../components/BrandLogo';
 import { OrdersManager } from '../components/admin/OrdersManager';
 import { CustomersManager } from '../components/admin/CustomersManager';
@@ -83,6 +86,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       .filter((o) => o.status === 'delivered')
       .reduce((s, o) => s + o.total, 0);
     const pendingOrders = orders.filter((o) => o.status === 'pending');
+    const readyToPrintOrders = orders.filter(
+      (o) => o.status === 'confirmed' || o.status === 'packed'
+    );
     const pendingValue = pendingOrders.reduce((s, o) => s + o.total, 0);
     const repeatCustomers = customers.filter((c) => c.totalOrders >= 2).length;
     const avgOrder = activeOrders.length > 0 ? totalRevenue / activeOrders.length : 0;
@@ -103,6 +109,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       deliveredRevenue,
       pendingCount: pendingOrders.length,
       pendingValue,
+      readyToPrintOrders,
       totalCustomers: customers.length,
       repeatCustomers,
       avgOrder,
@@ -123,6 +130,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
+  const switchTab = (next: AdminTab) => {
+    setTab(next);
+    window.scrollTo({ top: 0 });
+  };
+
   if (!authReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f6f4f0] text-sm text-[#62605b]">
@@ -134,10 +146,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // ===== ADMIN LOGIN GATE =====
   if (!user) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#f6f4f0] px-4 py-12">
-        <div className="w-full max-w-md rounded-[32px] border border-[#dedcd6] bg-white p-8 shadow-sm sm:p-10">
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f6f4f0] px-4 py-10">
+        <div className="w-full max-w-md rounded-[28px] border border-[#dedcd6] bg-white p-6 shadow-sm sm:rounded-[32px] sm:p-10">
           <div className="flex flex-col items-center text-center">
-            <BrandLogo variant="dark" className="h-7 w-auto" />
+            <BrandLogo variant="dark" className="h-6 w-auto sm:h-7" />
             <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#efede7] px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#345837] uppercase">
               <Lock className="h-3 w-3" />
               Store Operations Portal
@@ -146,7 +158,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               Admin Sign In
             </h1>
             <p className="mt-1 text-xs text-[#62605b]">
-              Manage COD orders, customers, and your 20-piece crockery catalog.
+              Manage COD orders, customers, and your crockery catalog.
             </p>
           </div>
 
@@ -165,10 +177,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@zarmall.pk"
-                className="w-full rounded-xl border border-[#dedcd6] bg-[#f6f4f0] px-4 py-3 text-sm outline-none focus:border-[#345837]"
+                placeholder="admin@zarmall.digital"
+                className="w-full rounded-xl border border-[#dedcd6] bg-[#f6f4f0] px-4 py-3 text-base outline-none focus:border-[#345837] focus:bg-white sm:text-sm"
               />
             </div>
 
@@ -179,10 +192,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#dedcd6] bg-[#f6f4f0] px-4 py-3 text-sm outline-none focus:border-[#345837]"
+                className="w-full rounded-xl border border-[#dedcd6] bg-[#f6f4f0] px-4 py-3 text-base outline-none focus:border-[#345837] focus:bg-white sm:text-sm"
               />
             </div>
 
@@ -195,7 +209,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full cursor-pointer rounded-full bg-[#345837] py-3.5 text-sm font-medium text-[#f6f4f0] transition hover:bg-[#2a472c] disabled:opacity-50"
+              className="min-h-[48px] w-full cursor-pointer rounded-full bg-[#345837] py-3.5 text-sm font-medium text-[#f6f4f0] transition hover:bg-[#2a472c] disabled:opacity-50"
             >
               {loggingIn ? 'Signing in...' : 'Sign In to Dashboard'}
             </button>
@@ -214,41 +228,91 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     );
   }
 
-  // ===== AUTHENTICATED ADMIN SHELL =====
-  const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
+  // ===== AUTHENTICATED ADMIN SHELL (MOBILE APP BAR + DESKTOP SIDEBAR) =====
+  const NAV_ITEMS: { id: AdminTab; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      shortLabel: 'Home',
+      icon: <LayoutDashboard className="h-4 w-4" />,
+    },
     {
       id: 'orders',
       label: 'Orders',
+      shortLabel: 'Orders',
       icon: <ShoppingBag className="h-4 w-4" />,
       badge: metrics.pendingCount > 0 ? metrics.pendingCount : undefined,
     },
-    { id: 'customers', label: 'Customers', icon: <Users className="h-4 w-4" /> },
-    { id: 'products', label: 'Products', icon: <Package className="h-4 w-4" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
+    {
+      id: 'customers',
+      label: 'Customers',
+      shortLabel: 'CRM',
+      icon: <Users className="h-4 w-4" />,
+    },
+    {
+      id: 'products',
+      label: 'Products',
+      shortLabel: 'Items',
+      icon: <Package className="h-4 w-4" />,
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      shortLabel: 'Settings',
+      icon: <Settings className="h-4 w-4" />,
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-[#f6f4f0] text-[#2e2e2e] lg:flex">
+    <div className="min-h-screen overflow-x-clip bg-[#f6f4f0] text-[#2e2e2e] lg:flex">
+      {/* Mobile Sticky Frosted-Glass Top Bar */}
+      <header className="glass-navbar sticky top-0 z-40 flex items-center justify-between gap-2 px-3.5 py-2.5 lg:hidden">
+        <div className="flex items-center gap-2">
+          <BrandLogo variant="dark" className="h-[19px] w-auto" />
+          <span className="rounded-full bg-[#e8f2ea] px-2 py-0.5 text-[10px] font-semibold text-[#345837] uppercase">
+            {user.mode === 'firebase' ? 'Live' : 'Demo'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onBackToStore}
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-full border border-white/70 bg-white/60 px-2.5 py-1 text-[11px] font-medium text-[#2e2e2e]"
+          >
+            <Store className="h-3.5 w-3.5 text-[#345837]" />
+            Store
+          </button>
+          <button
+            type="button"
+            onClick={() => signOutAdmin()}
+            aria-label="Sign out"
+            className="inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border border-white/70 bg-white/60 text-[#8a322d]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </header>
+
       {/* Desktop Dark Charcoal Sidebar */}
-      <aside className="no-print flex flex-col justify-between bg-[#2e2e2e] px-5 py-6 text-[#dedcd6] lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+      <aside className="hidden flex-col justify-between bg-[#2e2e2e] px-5 py-6 text-[#dedcd6] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0">
         <div>
-          <div className="flex items-center justify-between">
-            <BrandLogo variant="light" className="h-6 w-auto" />
+          <div className="flex items-center justify-between gap-2">
+            <BrandLogo variant="light" className="h-5 w-auto" />
             <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-[#9fe0a6] uppercase">
               {user.mode === 'firebase' ? 'Live' : 'Demo'}
             </span>
           </div>
 
-          <nav className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto pb-1 lg:mt-8 lg:flex-col lg:overflow-visible">
+          <nav className="mt-8 flex flex-col gap-1.5">
             {NAV_ITEMS.map((item) => {
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs font-medium transition ${
+                  onClick={() => switchTab(item.id)}
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs font-medium transition ${
                     active
                       ? 'bg-[#345837] text-[#f6f4f0]'
                       : 'text-[#dedcd6]/75 hover:bg-white/5 hover:text-white'
@@ -269,7 +333,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </nav>
         </div>
 
-        <div className="mt-6 hidden space-y-2 border-t border-white/10 pt-5 lg:block">
+        <div className="mt-6 space-y-2 border-t border-white/10 pt-5">
           <div className="truncate px-2 text-[11px] text-[#dedcd6]/60">{user.email}</div>
           <button
             type="button"
@@ -290,216 +354,264 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
       </aside>
 
-      {/* Main Content Workspace */}
-      <main className="flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-9">
+      {/* Main Content Workspace (Bottom Safe Padding for Mobile Tab Bar) */}
+      <main className="flex-1 px-3.5 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-10 lg:py-9">
         <div className="mx-auto max-w-6xl">
-        {/* Mobile top action bar */}
-        <div className="no-print mb-5 flex items-center justify-between lg:hidden">
-          <button
-            type="button"
-            onClick={onBackToStore}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#62605b]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Storefront
-          </button>
-          <button
-            type="button"
-            onClick={() => signOutAdmin()}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#8a322d]"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
-        </div>
-
-        {/* OVERVIEW TAB */}
-        {tab === 'overview' && (
-          <div className="space-y-6">
-            <div>
-              <h1 className="font-editorial text-3xl font-medium text-[#2e2e2e] sm:text-4xl">
-                Store Overview
-              </h1>
-              <p className="text-xs text-[#62605b]">
-                Real-time COD revenue, fulfillment pipeline, and customer insights for ZARMALL.
-              </p>
-            </div>
-
-            {/* KPI Grid */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-[24px] border border-[#dedcd6] bg-white p-5">
-                <div className="flex items-center justify-between text-xs text-[#62605b]">
-                  <span>Active COD Sales</span>
-                  <Banknote className="h-4 w-4 text-[#345837]" />
+          {/* OVERVIEW TAB */}
+          {tab === 'overview' && (
+            <div className="space-y-5 sm:space-y-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h1 className="font-editorial text-3xl font-medium text-[#2e2e2e] sm:text-4xl">
+                    Store Overview
+                  </h1>
+                  <p className="text-xs text-[#62605b]">
+                    Real-time COD revenue, fulfillment pipeline, and quick batch dispatch.
+                  </p>
                 </div>
-                <div className="mt-3 text-2xl font-bold text-[#2e2e2e]">
-                  {formatPKR(metrics.totalRevenue)}
+
+                {/* Quick 1-Tap Batch Slips Shortcut */}
+                {metrics.readyToPrintOrders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openBatchCodSlipsPdf(metrics.readyToPrintOrders, 'two-per-a4')
+                    }
+                    className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 self-start rounded-full bg-[#345837] px-4 py-2 text-xs font-semibold text-[#f6f4f0] hover:bg-[#2a472c]"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-[#9fe0a6]" />
+                    Print Ready Slips ({metrics.readyToPrintOrders.length})
+                  </button>
+                )}
+              </div>
+
+              {/* Compact 2x2 Mobile KPI Grid -> 4-Column Desktop */}
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-[20px] border border-[#dedcd6] bg-white p-4 sm:rounded-[24px] sm:p-5">
+                  <div className="flex items-center justify-between text-[11px] text-[#62605b] sm:text-xs">
+                    <span>Active COD</span>
+                    <Banknote className="h-4 w-4 text-[#345837]" />
+                  </div>
+                  <div className="mt-2 text-lg font-bold text-[#2e2e2e] sm:mt-3 sm:text-2xl">
+                    {formatPKR(metrics.totalRevenue)}
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-[#3a8241] sm:text-[11px]">
+                    {formatPKR(metrics.deliveredRevenue)} delivered
+                  </div>
                 </div>
-                <div className="mt-1 text-[11px] text-[#3a8241]">
-                  {formatPKR(metrics.deliveredRevenue)} collected & delivered
+
+                <button
+                  type="button"
+                  onClick={() => switchTab('orders')}
+                  className="cursor-pointer rounded-[20px] border border-[#dedcd6] bg-white p-4 text-left transition hover:border-[#345837] sm:rounded-[24px] sm:p-5"
+                >
+                  <div className="flex items-center justify-between text-[11px] text-[#62605b] sm:text-xs">
+                    <span>Pending</span>
+                    <Clock className="h-4 w-4 text-[#c49231]" />
+                  </div>
+                  <div className="mt-2 text-lg font-bold text-[#2e2e2e] sm:mt-3 sm:text-2xl">
+                    {metrics.pendingCount} Order{metrics.pendingCount === 1 ? '' : 's'}
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-[#876424] sm:text-[11px]">
+                    {formatPKR(metrics.pendingValue)} to confirm
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => switchTab('customers')}
+                  className="cursor-pointer rounded-[20px] border border-[#dedcd6] bg-white p-4 text-left transition hover:border-[#345837] sm:rounded-[24px] sm:p-5"
+                >
+                  <div className="flex items-center justify-between text-[11px] text-[#62605b] sm:text-xs">
+                    <span>Customers</span>
+                    <Users className="h-4 w-4 text-[#345837]" />
+                  </div>
+                  <div className="mt-2 text-lg font-bold text-[#2e2e2e] sm:mt-3 sm:text-2xl">
+                    {metrics.totalCustomers}
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-[#62605b] sm:text-[11px]">
+                    {metrics.repeatCustomers} repeat buyer(s)
+                  </div>
+                </button>
+
+                <div className="rounded-[20px] border border-[#dedcd6] bg-white p-4 sm:rounded-[24px] sm:p-5">
+                  <div className="flex items-center justify-between text-[11px] text-[#62605b] sm:text-xs">
+                    <span>Avg. Order</span>
+                    <TrendingUp className="h-4 w-4 text-[#40ad4b]" />
+                  </div>
+                  <div className="mt-2 text-lg font-bold text-[#2e2e2e] sm:mt-3 sm:text-2xl">
+                    {formatPKR(metrics.avgOrder)}
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-[#62605b] sm:text-[11px]">
+                    {products.filter((p) => p.inStock).length}/{products.length} in stock
+                  </div>
                 </div>
               </div>
 
-              <div className="rounded-[24px] border border-[#dedcd6] bg-white p-5">
-                <div className="flex items-center justify-between text-xs text-[#62605b]">
-                  <span>Pending Confirmation</span>
-                  <Clock className="h-4 w-4 text-[#c49231]" />
-                </div>
-                <div className="mt-3 text-2xl font-bold text-[#2e2e2e]">
-                  {metrics.pendingCount} Order(s)
-                </div>
-                <div className="mt-1 text-[11px] text-[#876424]">
-                  {formatPKR(metrics.pendingValue)} awaiting WhatsApp / call
-                </div>
-              </div>
+              {/* Pipeline & Top Cities */}
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+                <div className="rounded-[22px] border border-[#dedcd6] bg-white p-4 sm:rounded-[24px] sm:p-6 lg:col-span-7">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-editorial text-2xl font-medium text-[#2e2e2e]">
+                      Fulfillment Pipeline
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => switchTab('orders')}
+                      className="cursor-pointer text-xs font-medium text-[#345837] hover:underline"
+                    >
+                      All orders →
+                    </button>
+                  </div>
 
-              <div className="rounded-[24px] border border-[#dedcd6] bg-white p-5">
-                <div className="flex items-center justify-between text-xs text-[#62605b]">
-                  <span>Total Customers</span>
-                  <Users className="h-4 w-4 text-[#345837]" />
+                  <div className="mt-4 space-y-3">
+                    {ORDER_STATUS_FLOW.map((st) => {
+                      const count = orders.filter((o) => o.status === st).length;
+                      const pct = orders.length > 0 ? Math.round((count / orders.length) * 100) : 0;
+                      const meta = ORDER_STATUS_META[st];
+                      return (
+                        <div key={st} className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="font-medium text-[#2e2e2e]">{meta.label}</span>
+                            <span className="text-[#62605b]">
+                              {count} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#efede7]">
+                            <div
+                              className={`h-full rounded-full ${meta.dot}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="mt-3 text-2xl font-bold text-[#2e2e2e]">
-                  {metrics.totalCustomers}
-                </div>
-                <div className="mt-1 text-[11px] text-[#62605b]">
-                  {metrics.repeatCustomers} repeat buyer(s)
-                </div>
-              </div>
 
-              <div className="rounded-[24px] border border-[#dedcd6] bg-white p-5">
-                <div className="flex items-center justify-between text-xs text-[#62605b]">
-                  <span>Avg. Order Value</span>
-                  <TrendingUp className="h-4 w-4 text-[#40ad4b]" />
-                </div>
-                <div className="mt-3 text-2xl font-bold text-[#2e2e2e]">
-                  {formatPKR(metrics.avgOrder)}
-                </div>
-                <div className="mt-1 text-[11px] text-[#62605b]">
-                  {products.filter((p) => p.inStock).length}/{products.length} products in stock
-                </div>
-              </div>
-            </div>
-
-            {/* Pipeline & Top Cities */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="rounded-[24px] border border-[#dedcd6] bg-white p-6 lg:col-span-7">
-                <div className="flex items-center justify-between">
+                <div className="rounded-[22px] border border-[#dedcd6] bg-white p-4 sm:rounded-[24px] sm:p-6 lg:col-span-5">
                   <h2 className="font-editorial text-2xl font-medium text-[#2e2e2e]">
-                    COD Fulfillment Pipeline
+                    Top Cities (PKR)
+                  </h2>
+                  <div className="mt-4 space-y-2.5">
+                    {metrics.topCities.length === 0 ? (
+                      <p className="text-xs text-[#62605b]">No orders yet.</p>
+                    ) : (
+                      metrics.topCities.map((c) => (
+                        <div
+                          key={c.city}
+                          className="flex items-center justify-between rounded-xl bg-[#f6f4f0] px-3.5 py-2.5 text-xs"
+                        >
+                          <div>
+                            <div className="font-semibold text-[#2e2e2e]">{c.city}</div>
+                            <div className="text-[11px] text-[#62605b]">{c.orders} order(s)</div>
+                          </div>
+                          <div className="font-semibold text-[#345837]">{formatPKR(c.revenue)}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Orders Snapshot */}
+              <div className="rounded-[22px] border border-[#dedcd6] bg-white p-4 sm:rounded-[24px] sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-editorial text-2xl font-medium text-[#2e2e2e]">
+                    Latest COD Orders
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setTab('orders')}
-                    className="cursor-pointer text-xs font-medium text-[#345837] hover:underline"
+                    onClick={() => switchTab('orders')}
+                    className="cursor-pointer rounded-full border border-[#dedcd6] px-3.5 py-1.5 text-xs font-medium text-[#2e2e2e] hover:border-[#2e2e2e]"
                   >
-                    Manage all orders →
+                    Manage All
                   </button>
                 </div>
 
-                <div className="mt-5 space-y-3">
-                  {ORDER_STATUS_FLOW.map((st) => {
-                    const count = orders.filter((o) => o.status === st).length;
-                    const pct = orders.length > 0 ? Math.round((count / orders.length) * 100) : 0;
-                    const meta = ORDER_STATUS_META[st];
+                <div className="mt-3 divide-y divide-[#dedcd6]/70">
+                  {orders.slice(0, 5).map((ord) => {
+                    const meta = ORDER_STATUS_META[ord.status];
                     return (
-                      <div key={st} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="font-medium text-[#2e2e2e]">{meta.label}</span>
-                          <span className="text-[#62605b]">
-                            {count} ({pct}%)
-                          </span>
+                      <div
+                        key={ord.id}
+                        onClick={() => switchTab('orders')}
+                        className="flex cursor-pointer flex-wrap items-center justify-between gap-2 py-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-[#2e2e2e]">
+                              {ord.orderNumber}
+                            </span>
+                            <span className="text-[#dedcd6]">·</span>
+                            <span className="truncate font-medium text-[#2e2e2e]">
+                              {ord.customerName}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[#62605b]">
+                            {ord.city} · {formatDateShort(ord.createdAt)}
+                          </div>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#efede7]">
-                          <div
-                            className={`h-full rounded-full ${meta.dot}`}
-                            style={{ width: `${pct}%` }}
-                          />
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#2e2e2e]">
+                            {formatPKR(ord.total)}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${meta.bg} ${meta.text}`}
+                          >
+                            {meta.label}
+                          </span>
                         </div>
                       </div>
                     );
                   })}
                 </div>
               </div>
-
-              <div className="rounded-[24px] border border-[#dedcd6] bg-white p-6 lg:col-span-5">
-                <h2 className="font-editorial text-2xl font-medium text-[#2e2e2e]">
-                  Top Cities (PKR)
-                </h2>
-                <div className="mt-5 space-y-3">
-                  {metrics.topCities.length === 0 ? (
-                    <p className="text-xs text-[#62605b]">No orders yet.</p>
-                  ) : (
-                    metrics.topCities.map((c) => (
-                      <div
-                        key={c.city}
-                        className="flex items-center justify-between rounded-xl bg-[#f6f4f0] px-4 py-3 text-xs"
-                      >
-                        <div>
-                          <div className="font-semibold text-[#2e2e2e]">{c.city}</div>
-                          <div className="text-[11px] text-[#62605b]">{c.orders} order(s)</div>
-                        </div>
-                        <div className="font-semibold text-[#345837]">{formatPKR(c.revenue)}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
             </div>
+          )}
 
-            {/* Recent Orders Snapshot */}
-            <div className="rounded-[24px] border border-[#dedcd6] bg-white p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="font-editorial text-2xl font-medium text-[#2e2e2e]">
-                  Latest COD Orders
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setTab('orders')}
-                  className="cursor-pointer rounded-full border border-[#dedcd6] px-4 py-1.5 text-xs font-medium text-[#2e2e2e] hover:border-[#2e2e2e]"
-                >
-                  Open Orders Manager
-                </button>
-              </div>
-
-              <div className="mt-4 divide-y divide-[#dedcd6]/70">
-                {orders.slice(0, 5).map((ord) => {
-                  const meta = ORDER_STATUS_META[ord.status];
-                  return (
-                    <div
-                      key={ord.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs"
-                    >
-                      <div>
-                        <span className="font-mono font-bold text-[#2e2e2e]">
-                          {ord.orderNumber}
-                        </span>
-                        <span className="mx-2 text-[#dedcd6]">·</span>
-                        <span className="font-medium text-[#2e2e2e]">{ord.customerName}</span>
-                        <span className="ml-2 text-[#62605b]">({ord.city})</span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[#62605b]">{formatDateShort(ord.createdAt)}</span>
-                        <span className="font-semibold text-[#2e2e2e]">{formatPKR(ord.total)}</span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${meta.bg} ${meta.text}`}
-                        >
-                          {meta.label}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {tab === 'orders' && <OrdersManager orders={orders} />}
-        {tab === 'customers' && <CustomersManager customers={customers} />}
-        {tab === 'products' && <ProductsManager products={products} />}
-        {tab === 'settings' && <SettingsManager settings={settings} />}
+          {tab === 'orders' && <OrdersManager orders={orders} />}
+          {tab === 'customers' && <CustomersManager customers={customers} />}
+          {tab === 'products' && <ProductsManager products={products} />}
+          {tab === 'settings' && <SettingsManager settings={settings} />}
         </div>
       </main>
+
+      {/* Mobile Native-Style Fixed Frosted-Glass Bottom App Navigation */}
+      <nav
+        aria-label="Admin navigation"
+        className="glass-navbar fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 border-t border-white/60 border-b-0 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] lg:hidden"
+      >
+        {NAV_ITEMS.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => switchTab(item.id)}
+              className={`relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl transition ${
+                active ? 'text-[#345837]' : 'text-[#62605b]'
+              }`}
+            >
+              <span
+                className={`relative flex h-7 w-11 items-center justify-center rounded-full transition ${
+                  active ? 'bg-[#345837]/12' : ''
+                }`}
+              >
+                {item.icon}
+                {item.badge !== undefined && (
+                  <span className="absolute -top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#40ad4b] px-1 text-[9px] font-bold text-white">
+                    {item.badge}
+                  </span>
+                )}
+              </span>
+              <span className={`text-[10px] ${active ? 'font-semibold' : 'font-medium'}`}>
+                {item.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 };
