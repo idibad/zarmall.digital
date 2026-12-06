@@ -11,18 +11,23 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { CartItem, ColorVariant, Order, Product, ProductCategory, StoreSettings } from '../types';
+import { ColorVariant, Product, ProductCategory, StoreSettings } from '../types';
 import { BrandLogo } from '../components/BrandLogo';
 import { ProductCard } from '../components/ProductCard';
-import { ProductDetailModal } from '../components/ProductDetailModal';
-import { CheckoutDrawer } from '../components/CheckoutDrawer';
-import { TrackOrderModal } from '../components/TrackOrderModal';
 import { formatPKR, toWhatsAppNumber } from '../lib/format';
 
 interface StorefrontPageProps {
   products: Product[];
   settings: StoreSettings;
+  bagCount: number;
+  bagSubtotal: number;
+  drawerOpen: boolean;
   onOpenAdmin: () => void;
+  onSelectProduct: (product: Product, color?: ColorVariant) => void;
+  onQuickOrder: (product: Product, color?: ColorVariant) => void;
+  onAddToBag: (product: Product, color?: ColorVariant) => void;
+  onOpenBag: () => void;
+  onOpenTrack: () => void;
 }
 
 type CategoryFilter = 'all' | ProductCategory;
@@ -38,25 +43,19 @@ const CATEGORY_TABS: { id: CategoryFilter; label: string; shortLabel: string }[]
 export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   products,
   settings,
+  bagCount,
+  bagSubtotal,
+  drawerOpen,
   onOpenAdmin,
+  onSelectProduct,
+  onQuickOrder,
+  onAddToBag,
+  onOpenBag,
+  onOpenTrack,
 }) => {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
-
-  // Shopping Bag state
-  const [bagItems, setBagItems] = useState<CartItem[]>([]);
-  // Quick COD order item (isolated so quick ordering doesn't overwrite user's bag)
-  const [quickOrderItems, setQuickOrderItems] = useState<CartItem[] | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerMode, setDrawerMode] = useState<'bag' | 'checkout'>('bag');
-
-  // Quick view & tracking modals
-  const [inspected, setInspected] = useState<{
-    product: Product;
-    color?: ColorVariant;
-  } | null>(null);
-  const [trackOpen, setTrackOpen] = useState(false);
 
   const counts = useMemo(
     () => ({
@@ -95,80 +94,6 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
     }
     return list;
   }, [products, category, searchQuery, sortBy]);
-
-  const toCartItem = (product: Product, color?: ColorVariant, quantity = 1): CartItem => ({
-    productId: product.id,
-    sku: product.sku,
-    name: product.name,
-    category: product.category,
-    price: product.price,
-    image: color?.image || product.image,
-    colorName: color?.name,
-    colorHex: color?.hex,
-    quantity,
-  });
-
-  const handleAddToBag = (product: Product, color?: ColorVariant, quantity = 1) => {
-    const newItem = toCartItem(product, color, quantity);
-    setBagItems((prev) => {
-      const idx = prev.findIndex(
-        (i) => i.productId === newItem.productId && i.colorName === newItem.colorName
-      );
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
-        return next;
-      }
-      return [...prev, newItem];
-    });
-  };
-
-  const handleQuickOrder = (product: Product, color?: ColorVariant, quantity = 1) => {
-    setQuickOrderItems([toCartItem(product, color, quantity)]);
-    setDrawerMode('checkout');
-    setDrawerOpen(true);
-  };
-
-  const handleOpenBag = () => {
-    setQuickOrderItems(null);
-    setDrawerMode('bag');
-    setDrawerOpen(true);
-  };
-
-  const activeItems = quickOrderItems ?? bagItems;
-
-  const handleUpdateQty = (index: number, delta: number) => {
-    const updater = (prev: CartItem[]) =>
-      prev
-        .map((item, idx) =>
-          idx === index ? { ...item, quantity: item.quantity + delta } : item
-        )
-        .filter((item) => item.quantity > 0);
-
-    if (quickOrderItems) {
-      setQuickOrderItems((prev) => (prev ? updater(prev) : null));
-    } else {
-      setBagItems(updater);
-    }
-  };
-
-  const handleRemoveItem = (index: number) => {
-    if (quickOrderItems) {
-      setQuickOrderItems((prev) => (prev ? prev.filter((_, i) => i !== index) : null));
-    } else {
-      setBagItems((prev) => prev.filter((_, i) => i !== index));
-    }
-  };
-
-  const handleOrderPlaced = (_order: Order, wasQuickOrder: boolean) => {
-    if (wasQuickOrder) {
-      setQuickOrderItems(null);
-    } else {
-      setBagItems([]);
-    }
-  };
-
-  const totalBagCount = bagItems.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f6f4f0] text-[#2e2e2e]">
@@ -218,7 +143,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => setTrackOpen(true)}
+              onClick={onOpenTrack}
               className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-2.5 py-1.5 text-[11px] font-medium text-[#2e2e2e] shadow-[0_1px_2px_rgba(46,46,46,0.05)] transition hover:border-[#345837] hover:bg-white/80 sm:min-h-[38px] sm:px-3.5 sm:py-2 sm:text-xs"
             >
               <Package className="h-3.5 w-3.5 text-[#345837]" />
@@ -228,14 +153,14 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
 
             <button
               type="button"
-              onClick={handleOpenBag}
+              onClick={onOpenBag}
               className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2e2e2e]/92 px-3 py-1.5 text-[11px] font-medium text-[#f6f4f0] transition hover:bg-[#345837] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Bag</span>
-              {totalBagCount > 0 && (
+              {bagCount > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#40ad4b] px-1.5 text-[10px] font-bold text-white">
-                  {totalBagCount}
+                  {bagCount}
                 </span>
               )}
             </button>
@@ -271,12 +196,12 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
       <main
         id="collection"
         className={`mx-auto max-w-7xl px-3.5 pt-4 sm:px-6 sm:pt-7 lg:px-8 ${
-          totalBagCount > 0 ? 'pb-28 md:pb-20' : 'pb-16 sm:pb-20'
+          bagCount > 0 ? 'pb-28 md:pb-20' : 'pb-16 sm:pb-20'
         }`}
       >
         {/* Compact Catalog Controls Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/* Desktop Category Pills + Subtle Title */}
+          {/* Desktop Category Pills */}
           <div className="hidden items-center gap-2 md:flex">
             {visibleTabs.map((tab) => {
               const active = category === tab.id;
@@ -386,9 +311,9 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 key={product.id}
                 product={product}
                 priority={idx < 2}
-                onQuickOrder={(p, c) => handleQuickOrder(p, c, 1)}
-                onAddToBag={(p, c) => handleAddToBag(p, c, 1)}
-                onInspect={(p, c) => setInspected({ product: p, color: c })}
+                onQuickOrder={onQuickOrder}
+                onAddToBag={onAddToBag}
+                onInspect={onSelectProduct}
               />
             ))}
           </div>
@@ -447,7 +372,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
           <div className="flex flex-wrap items-center gap-3.5 text-xs font-medium text-[#62605b] sm:gap-4">
             <button
               type="button"
-              onClick={() => setTrackOpen(true)}
+              onClick={onOpenTrack}
               className="cursor-pointer transition hover:text-[#2e2e2e]"
             >
               Track Order
@@ -463,10 +388,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               WhatsApp · +92 341 8126442
             </a>
             <span>·</span>
-            <a
-              href="tel:+923418126442"
-              className="transition hover:text-[#2e2e2e]"
-            >
+            <a href="tel:+923418126442" className="transition hover:text-[#2e2e2e]">
               Call Us
             </a>
             <span>·</span>
@@ -486,48 +408,21 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
       </footer>
 
       {/* Mobile Floating Bag Bar with Safe Area Inset */}
-      {totalBagCount > 0 && !drawerOpen && (
+      {bagCount > 0 && !drawerOpen && (
         <div className="fixed right-3.5 bottom-3.5 left-3.5 z-30 pb-[env(safe-area-inset-bottom)] md:hidden">
           <button
             type="button"
-            onClick={handleOpenBag}
+            onClick={onOpenBag}
             className="flex min-h-[50px] w-full cursor-pointer items-center justify-between rounded-full bg-[#345837] px-5 py-3.5 text-sm font-medium text-[#f6f4f0] shadow-[0_14px_30px_rgba(46,46,46,0.3)] active:scale-[0.99]"
           >
             <span className="inline-flex items-center gap-2">
               <ShoppingBag className="h-4 w-4 text-[#9fe0a6]" />
-              View Bag ({totalBagCount})
+              View Bag ({bagCount})
             </span>
-            <span className="font-semibold">
-              {formatPKR(bagItems.reduce((s, i) => s + i.price * i.quantity, 0))} · COD
-            </span>
+            <span className="font-semibold">{formatPKR(bagSubtotal)} · COD</span>
           </button>
         </div>
       )}
-
-      {/* Product Detail Quick View */}
-      <ProductDetailModal
-        product={inspected?.product ?? null}
-        initialColor={inspected?.color}
-        onClose={() => setInspected(null)}
-        onQuickOrder={handleQuickOrder}
-        onAddToBag={handleAddToBag}
-      />
-
-      {/* Quick COD & Bag Checkout Drawer */}
-      <CheckoutDrawer
-        open={drawerOpen}
-        initialMode={drawerMode}
-        items={activeItems}
-        isQuickOrder={Boolean(quickOrderItems)}
-        settings={settings}
-        onClose={() => setDrawerOpen(false)}
-        onUpdateQty={handleUpdateQty}
-        onRemoveItem={handleRemoveItem}
-        onOrderPlaced={handleOrderPlaced}
-      />
-
-      {/* Order Tracking Modal */}
-      <TrackOrderModal open={trackOpen} onClose={() => setTrackOpen(false)} />
     </div>
   );
 };
