@@ -180,8 +180,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
         </p>
       </div>
 
-      {/* Minimal Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-[#dedcd6]/90 bg-[#f6f4f0]/95 backdrop-blur-md">
+      {/* Minimal Sticky Frosted-Glass Header (Consistent Across All Viewports) */}
+      <header className="glass-navbar sticky top-0 z-40">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3.5 py-2.5 sm:gap-3 sm:px-6 sm:py-4 lg:px-8">
           <a
             href="#collection"
@@ -219,7 +219,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             <button
               type="button"
               onClick={() => setTrackOpen(true)}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#dedcd6] bg-[#efede7]/75 px-2.5 py-1.5 text-[11px] font-medium text-[#2e2e2e] transition hover:border-[#345837] sm:min-h-[38px] sm:px-3.5 sm:py-2 sm:text-xs"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-2.5 py-1.5 text-[11px] font-medium text-[#2e2e2e] shadow-[0_1px_2px_rgba(46,46,46,0.05)] transition hover:border-[#345837] hover:bg-white/80 sm:min-h-[38px] sm:px-3.5 sm:py-2 sm:text-xs"
             >
               <Package className="h-3.5 w-3.5 text-[#345837]" />
               <span className="hidden sm:inline">Track Order</span>
@@ -229,7 +229,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             <button
               type="button"
               onClick={handleOpenBag}
-              className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2e2e2e] px-3 py-1.5 text-[11px] font-medium text-[#f6f4f0] transition hover:bg-[#345837] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
+              className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2e2e2e]/92 px-3 py-1.5 text-[11px] font-medium text-[#f6f4f0] transition hover:bg-[#345837] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Bag</span>
@@ -242,8 +242,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
           </div>
         </div>
 
-        {/* Mobile One-Thumb Swipeable Category Rail */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-[#dedcd6]/70 px-3.5 py-2.5 md:hidden">
+        {/* Mobile One-Thumb Swipeable Category Rail (Matches Frosted Glass) */}
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-white/50 px-3.5 py-2.5 md:hidden">
           {visibleTabs.map((tab) => {
             const active = category === tab.id;
             return (
@@ -253,12 +253,12 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 onClick={() => setCategory(tab.id)}
                 className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   active
-                    ? 'bg-[#345837] text-[#f6f4f0]'
-                    : 'border border-[#dedcd6] bg-[#efede7]/75 text-[#4f4d48]'
+                    ? 'bg-[#345837] text-[#f6f4f0] shadow-sm'
+                    : 'border border-white/70 bg-white/55 text-[#2e2e2e]'
                 }`}
               >
                 {tab.shortLabel}{' '}
-                <span className={active ? 'text-[#9fe0a6]' : 'text-[#87837a]'}>
+                <span className={active ? 'text-[#9fe0a6]' : 'text-[#62605b]'}>
                   ({counts[tab.id]})
                 </span>
               </button>
