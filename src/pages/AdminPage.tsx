@@ -623,7 +623,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             >
               <span
                 className={`relative flex h-7 w-11 items-center justify-center rounded-full transition ${
-                  active ? 'bg-[#345837]/12' : ''
+                  active ? 'bg-[#345837]/15' : ''
                 }`}
               >
                 {item.icon}

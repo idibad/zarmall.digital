@@ -324,7 +324,7 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="h-14 w-14 shrink-0 rounded-xl bg-[#efede7] object-contain sm:h-16 sm:w-16"
+                      className="h-14 w-12 shrink-0 rounded-xl object-cover bg-[#dedcd6] sm:h-16 sm:w-14"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-[#2e2e2e]">{item.name}</p>

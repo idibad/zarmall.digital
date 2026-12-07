@@ -154,7 +154,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             <button
               type="button"
               onClick={onOpenBag}
-              className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2e2e2e]/92 px-3 py-1.5 text-[11px] font-medium text-[#f6f4f0] transition hover:bg-[#345837] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
+              className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#345837] px-3.5 py-1.5 text-[11px] font-semibold text-[#f6f4f0] shadow-sm transition hover:bg-[#2a472c] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Bag</span>

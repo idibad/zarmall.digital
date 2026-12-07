@@ -39,10 +39,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-[22px] border border-[#dedcd6] bg-[#efede7]/70 transition-all duration-300 hover:border-[#cac6bc] hover:bg-[#efede7] hover:shadow-[0_24px_48px_-28px_rgba(46,46,46,0.22)] sm:rounded-[28px]">
-      {/* Large Editorial Square Image Frame — Natural Proportions, Zero Stretch */}
+      {/* Large Editorial Image Frame */}
       <div
         onClick={() => onInspect(product, selectedColor)}
-        className="relative aspect-square w-full cursor-pointer overflow-hidden bg-[#efede7]"
+        className="relative aspect-[4/4.05] w-full cursor-pointer overflow-hidden bg-[#dedcd6]/60 sm:aspect-[4/4.3]"
       >
         <img
           src={activeImage}
@@ -50,14 +50,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
-          className="h-full w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
 
         {/* Subtle Top Badges */}
         <div className="pointer-events-none absolute inset-x-3.5 top-3.5 flex items-start justify-between gap-2 sm:inset-x-5 sm:top-5">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {product.badge && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f4f0]/92 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#2e2e2e] uppercase backdrop-blur-sm sm:px-3.5 sm:py-1.5 sm:text-[11px]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f4f0]/90 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#2e2e2e] uppercase backdrop-blur-sm sm:px-3.5 sm:py-1.5 sm:text-[11px]">
                 <span className="h-1.5 w-1.5 rotate-45 bg-[#40ad4b]" />
                 {product.badge}
               </span>
@@ -69,7 +69,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          <span className="rounded-full bg-[#2e2e2e]/72 px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] text-[#f6f4f0] uppercase backdrop-blur-sm sm:px-3 sm:py-1.5">
+          <span className="rounded-full bg-[#2e2e2e]/75 px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] text-[#f6f4f0] uppercase backdrop-blur-sm sm:px-3 sm:py-1.5">
             {product.category}
           </span>
         </div>
@@ -85,7 +85,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Quiet view details prompt on desktop hover */}
         <div className="pointer-events-none absolute inset-x-5 bottom-4 hidden justify-end opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:flex">
-          <span className="rounded-full bg-[#f6f4f0]/92 px-3.5 py-1.5 text-[11px] font-medium text-[#2e2e2e] shadow-sm backdrop-blur-sm">
+          <span className="rounded-full bg-[#f6f4f0]/90 px-3.5 py-1.5 text-[11px] font-medium text-[#2e2e2e] shadow-sm backdrop-blur-sm">
             View details
           </span>
         </div>

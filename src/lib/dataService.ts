@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -119,14 +120,25 @@ export function generateOrderNumber(): string {
 
 export function subscribeProducts(onData: (products: Product[]) => void): () => void {
   if (isFirebaseConfigured && db) {
-    const q = query(collection(db, 'products'), orderBy('createdAt', 'asc'));
+    const firestore = db;
+    const q = query(collection(firestore, 'products'), orderBy('createdAt', 'asc'));
     return onSnapshot(
       q,
-      (snap) => {
-        if (snap.empty) {
-          onData(SEED_PRODUCTS);
-        } else {
+      async (snap) => {
+        if (!snap.empty) {
           onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Product, 'id'>) })));
+          return;
+        }
+        // Only fall back to seed products if the catalog has never been initialized in Firestore
+        try {
+          const metaSnap = await getDoc(doc(firestore, 'config', 'catalog'));
+          if (metaSnap.exists() && metaSnap.data()?.initialized) {
+            onData([]);
+          } else {
+            onData(SEED_PRODUCTS);
+          }
+        } catch {
+          onData(SEED_PRODUCTS);
         }
       },
       () => onData(SEED_PRODUCTS)
@@ -160,7 +172,24 @@ function stripUndefined<T>(value: T): T {
 export async function saveProduct(product: Product): Promise<void> {
   const cleanProduct = stripUndefined(product);
   if (isFirebaseConfigured && db) {
-    await setDoc(doc(db, 'products', cleanProduct.id), cleanProduct, { merge: true });
+    const firestore = db;
+    const existing = await getDocs(collection(firestore, 'products'));
+    const batch = writeBatch(firestore);
+    // If catalog wasn't synced yet, materialize the seed catalog alongside the edited/added product
+    if (existing.empty) {
+      for (const seed of SEED_PRODUCTS) {
+        if (seed.id !== cleanProduct.id) {
+          batch.set(doc(firestore, 'products', seed.id), stripUndefined(seed), { merge: true });
+        }
+      }
+    }
+    batch.set(doc(firestore, 'products', cleanProduct.id), cleanProduct, { merge: true });
+    batch.set(
+      doc(firestore, 'config', 'catalog'),
+      { initialized: true, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    await batch.commit();
     return;
   }
   ensureLocalSeeded();
@@ -176,7 +205,26 @@ export async function saveProduct(product: Product): Promise<void> {
 
 export async function deleteProduct(productId: string): Promise<void> {
   if (isFirebaseConfigured && db) {
-    await deleteDoc(doc(db, 'products', productId));
+    const firestore = db;
+    const existing = await getDocs(collection(firestore, 'products'));
+    const batch = writeBatch(firestore);
+    if (existing.empty) {
+      // Store was displaying SEED_PRODUCTS before initial sync:
+      // write all other seed items so this product is permanently removed
+      for (const seed of SEED_PRODUCTS) {
+        if (seed.id !== productId) {
+          batch.set(doc(firestore, 'products', seed.id), stripUndefined(seed));
+        }
+      }
+    } else {
+      batch.delete(doc(firestore, 'products', productId));
+    }
+    batch.set(
+      doc(firestore, 'config', 'catalog'),
+      { initialized: true, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    await batch.commit();
     return;
   }
   ensureLocalSeeded();
@@ -192,6 +240,11 @@ export async function seedProductsToFirebase(): Promise<number> {
   for (const product of SEED_PRODUCTS) {
     batch.set(doc(db, 'products', product.id), stripUndefined(product), { merge: true });
   }
+  batch.set(
+    doc(db, 'config', 'catalog'),
+    { initialized: true, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
   await batch.commit();
   return SEED_PRODUCTS.length;
 }

@@ -303,7 +303,7 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-20 w-20 shrink-0 rounded-xl bg-[#efede7] object-contain"
+                        className="h-24 w-20 shrink-0 rounded-xl object-cover bg-[#dedcd6]"
                       />
                       <div className="flex flex-1 flex-col justify-between">
                         <div className="flex items-start justify-between gap-2">
@@ -388,7 +388,7 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-12 w-12 shrink-0 rounded-lg bg-[#efede7] object-contain"
+                        className="h-12 w-10 rounded-lg object-cover bg-[#dedcd6]"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-[#2e2e2e]">{item.name}</p>

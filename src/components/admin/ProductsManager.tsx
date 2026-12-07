@@ -62,6 +62,8 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
   const [editing, setEditing] = useState<Product | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState('');
 
@@ -113,8 +115,21 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
 
   const handleDelete = async (id: string, name: string) => {
     if (!window.confirm(`Delete "${name}" from the catalog?`)) return;
-    await deleteProduct(id);
-    if (editing?.id === id) setEditing(null);
+    setActionError('');
+    setDeletingId(id);
+    try {
+      await deleteProduct(id);
+      if (editing?.id === id) setEditing(null);
+      setSeedMessage(`Deleted "${name}" from catalog.`);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? `Could not delete product: ${err.message}`
+          : 'Could not delete product. Please verify you are signed in.'
+      );
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const handleAddColor = () => {
@@ -523,11 +538,11 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
                 Live Card Preview
               </div>
               <div className="overflow-hidden rounded-[20px] border border-[#dedcd6] bg-[#efede7]/70">
-                <div className="relative aspect-square bg-[#efede7]">
+                <div className="relative aspect-[4/4] bg-[#dedcd6]">
                   <img
                     src={editing.image || './images/products/438303754-1.jpg'}
                     alt="Preview"
-                    className="h-full w-full object-contain"
+                    className="h-full w-full object-cover"
                   />
                   {editing.badge && (
                     <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#f6f4f0]/95 px-2.5 py-1 text-[10px] font-semibold uppercase">
@@ -606,6 +621,12 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
         </div>
       </div>
 
+      {actionError && (
+        <div className="rounded-xl border border-[#b8463f]/30 bg-[#f5e7e6] px-4 py-2.5 text-xs font-medium text-[#8a322d]">
+          {actionError}
+        </div>
+      )}
+
       {seedMessage && (
         <div className="rounded-xl border border-[#3a8241]/30 bg-[#e8f2ea] px-4 py-2.5 text-xs font-medium text-[#345837]">
           {seedMessage}
@@ -654,7 +675,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
             <img
               src={product.image}
               alt={product.name}
-              className="h-24 w-24 shrink-0 rounded-2xl bg-[#efede7] object-contain"
+              className="h-28 w-24 shrink-0 rounded-2xl object-cover bg-[#dedcd6]"
             />
 
             <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -727,9 +748,10 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
                   </button>
                   <button
                     type="button"
+                    disabled={deletingId === product.id}
                     onClick={() => handleDelete(product.id, product.name)}
                     aria-label="Delete product"
-                    className="cursor-pointer rounded-full p-1.5 text-[#62605b] hover:bg-[#f5e7e6] hover:text-[#8a322d]"
+                    className="cursor-pointer rounded-full p-1.5 text-[#62605b] hover:bg-[#f5e7e6] hover:text-[#8a322d] disabled:opacity-40"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

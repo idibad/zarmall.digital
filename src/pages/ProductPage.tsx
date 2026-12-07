@@ -241,7 +241,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             <button
               type="button"
               onClick={onOpenBag}
-              className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2e2e2e]/92 px-3 py-1.5 text-[11px] font-medium text-[#f6f4f0] transition hover:bg-[#345837] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
+              className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#345837] px-3.5 py-1.5 text-[11px] font-semibold text-[#f6f4f0] shadow-sm transition hover:bg-[#2a472c] sm:min-h-[38px] sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Bag</span>
@@ -286,19 +286,19 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           {/* Left: Product Photo Gallery */}
           <div className="lg:col-span-6">
             <div className="lg:sticky lg:top-24">
-              <div className="relative aspect-square overflow-hidden rounded-[24px] border border-[#dedcd6] bg-[#efede7] sm:rounded-[32px]">
+              <div className="relative aspect-[4/4.1] overflow-hidden rounded-[24px] border border-[#dedcd6] bg-[#efede7] sm:rounded-[32px]">
                 <img
                   src={activeImage}
                   alt={`${product.name}${selectedColor ? ` in ${selectedColor.name}` : ''}`}
                   fetchPriority="high"
-                  className="h-full w-full object-contain"
+                  className="h-full w-full object-cover"
                 />
 
                 {/* Top Badges */}
                 <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-2 sm:inset-x-5 sm:top-5">
                   <div className="flex flex-wrap gap-1.5">
                     {product.badge && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f4f0]/92 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#2e2e2e] uppercase backdrop-blur-sm">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f4f0]/90 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#2e2e2e] uppercase backdrop-blur-sm">
                         <span className="h-1.5 w-1.5 rotate-45 bg-[#40ad4b]" />
                         {product.badge}
                       </span>
@@ -311,7 +311,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   </div>
 
                   {gallery.length > 1 && (
-                    <span className="rounded-full bg-[#2e2e2e]/72 px-3 py-1 text-[11px] font-medium text-[#f6f4f0] backdrop-blur-sm">
+                    <span className="rounded-full bg-[#2e2e2e]/75 px-3 py-1 text-[11px] font-medium text-[#f6f4f0] backdrop-blur-sm">
                       {activeIndex + 1} / {gallery.length}
                     </span>
                   )}
@@ -324,7 +324,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       type="button"
                       onClick={handlePrevPhoto}
                       aria-label="Previous photo"
-                      className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#f6f4f0]/88 text-[#2e2e2e] shadow-sm backdrop-blur-sm transition hover:bg-white"
+                      className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#f6f4f0]/90 text-[#2e2e2e] shadow-sm backdrop-blur-sm transition hover:bg-white"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -332,7 +332,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       type="button"
                       onClick={handleNextPhoto}
                       aria-label="Next photo"
-                      className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#f6f4f0]/88 text-[#2e2e2e] shadow-sm backdrop-blur-sm transition hover:bg-white"
+                      className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#f6f4f0]/90 text-[#2e2e2e] shadow-sm backdrop-blur-sm transition hover:bg-white"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -363,7 +363,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           : 'border-transparent opacity-65 hover:opacity-100'
                       }`}
                     >
-                      <img src={src} alt="" className="h-full w-full object-contain" />
+                      <img src={src} alt="" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
