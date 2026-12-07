@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Database, Save } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Database, Save, ShieldCheck } from 'lucide-react';
 import { StoreSettings } from '../../types';
 import { saveSettings } from '../../lib/dataService';
 import { isFirebaseConfigured } from '../../lib/firebase';
 
 interface SettingsManagerProps {
   settings: StoreSettings;
+  onOpenUsers?: () => void;
 }
 
-export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings }) => {
+export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onOpenUsers }) => {
   const [form, setForm] = useState<StoreSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -159,6 +160,29 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings }) =>
           </button>
         </div>
       </form>
+
+      {onOpenUsers && (
+        <button
+          type="button"
+          onClick={onOpenUsers}
+          className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] border border-[#dedcd6] bg-white p-5 text-left transition hover:border-[#345837]"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e8f2ea] text-[#345837]">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-sm font-semibold text-[#2e2e2e]">
+                Dashboard Team & User Logins
+              </div>
+              <p className="mt-0.5 text-xs text-[#62605b]">
+                Add staff, managers, or co-owners directly inside ZARMALL without opening Firebase Console.
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#345837]" />
+        </button>
+      )}
     </div>
   );
 };

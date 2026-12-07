@@ -9,13 +9,14 @@ import {
   LogOut,
   Package,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Tag,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { Coupon, CustomerNoteRecord, Order, Product, StoreSettings } from '../types';
+import { Coupon, CustomerNoteRecord, DashboardUser, Order, Product, StoreSettings, TeamRole } from '../types';
 import {
   AdminUser,
   deriveCustomers,
@@ -24,6 +25,7 @@ import {
   subscribeAdminAuth,
   subscribeCoupons,
   subscribeCustomerNotes,
+  subscribeDashboardUsers,
   subscribeOrders,
 } from '../lib/dataService';
 import { isFirebaseConfigured } from '../lib/firebase';
@@ -34,6 +36,7 @@ import { OrdersManager } from '../components/admin/OrdersManager';
 import { CustomersManager } from '../components/admin/CustomersManager';
 import { ProductsManager } from '../components/admin/ProductsManager';
 import { CouponsManager } from '../components/admin/CouponsManager';
+import { UsersManager } from '../components/admin/UsersManager';
 import { SettingsManager } from '../components/admin/SettingsManager';
 
 interface AdminPageProps {
@@ -42,7 +45,13 @@ interface AdminPageProps {
   onBackToStore: () => void;
 }
 
-type AdminTab = 'overview' | 'orders' | 'coupons' | 'customers' | 'products' | 'settings';
+type AdminTab = 'overview' | 'orders' | 'coupons' | 'customers' | 'products' | 'users' | 'settings';
+
+const ROLE_ALLOWED_TABS: Record<TeamRole, AdminTab[]> = {
+  owner: ['overview', 'orders', 'coupons', 'customers', 'products', 'users', 'settings'],
+  manager: ['overview', 'orders', 'coupons', 'customers', 'products'],
+  staff: ['overview', 'orders', 'customers'],
+};
 
 export const AdminPage: React.FC<AdminPageProps> = ({
   products,
@@ -63,12 +72,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [orders, setOrders] = useState<Order[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [customerNotes, setCustomerNotes] = useState<Record<string, CustomerNoteRecord>>({});
+  const [dashboardUsers, setDashboardUsers] = useState<DashboardUser[]>([]);
+  const [usersRulesNeeded, setUsersRulesNeeded] = useState(false);
 
   useEffect(() => {
-    return subscribeAdminAuth((u) => {
-      setUser(u);
-      setAuthReady(true);
-    });
+    return subscribeAdminAuth(
+      (u) => {
+        setUser(u);
+        setAuthReady(true);
+      },
+      (deniedReason) => {
+        setAuthError(deniedReason);
+      }
+    );
   }, []);
 
   useEffect(() => {
@@ -76,12 +92,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     const unsubOrders = subscribeOrders(setOrders);
     const unsubCoupons = subscribeCoupons(setCoupons);
     const unsubNotes = subscribeCustomerNotes(setCustomerNotes);
+    const unsubUsers = subscribeDashboardUsers(setDashboardUsers, setUsersRulesNeeded);
     return () => {
       unsubOrders();
       unsubCoupons();
       unsubNotes();
+      unsubUsers();
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const allowed = ROLE_ALLOWED_TABS[user.role] || ROLE_ALLOWED_TABS.owner;
+    if (!allowed.includes(tab)) {
+      setTab('overview');
+    }
+  }, [user, tab]);
 
   const customers = useMemo(() => deriveCustomers(orders, customerNotes), [orders, customerNotes]);
 
@@ -235,7 +261,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }
 
   // ===== AUTHENTICATED ADMIN SHELL (MOBILE APP BAR + DESKTOP SIDEBAR) =====
-  const NAV_ITEMS: { id: AdminTab; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }[] = [
+  const allowedTabs = ROLE_ALLOWED_TABS[user.role] || ROLE_ALLOWED_TABS.owner;
+
+  const ALL_NAV_ITEMS: { id: AdminTab; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }[] = [
     {
       id: 'overview',
       label: 'Overview',
@@ -268,6 +296,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       icon: <Package className="h-4 w-4" />,
     },
     {
+      id: 'users',
+      label: 'Team Users',
+      shortLabel: 'Team',
+      icon: <ShieldCheck className="h-4 w-4" />,
+    },
+    {
       id: 'settings',
       label: 'Settings',
       shortLabel: 'Settings',
@@ -275,8 +309,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     },
   ];
 
-  // Clean 5-item bottom bar on mobile (Settings is right in the mobile top bar)
-  const MOBILE_BOTTOM_NAV = NAV_ITEMS.filter((i) => i.id !== 'settings');
+  const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => allowedTabs.includes(item.id));
+
+  // Clean bottom bar on mobile (Team Users & Settings sit right in the mobile top bar)
+  const MOBILE_BOTTOM_NAV = NAV_ITEMS.filter((i) => i.id !== 'settings' && i.id !== 'users');
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f6f4f0] text-[#2e2e2e] lg:flex">
@@ -285,23 +321,39 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         <div className="flex items-center gap-2">
           <BrandLogo variant="dark" className="h-[19px] w-auto" />
           <span className="rounded-full bg-[#e8f2ea] px-2 py-0.5 text-[10px] font-semibold text-[#345837] uppercase">
-            {user.mode === 'firebase' ? 'Live' : 'Demo'}
+            {user.role}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => switchTab('settings')}
-            aria-label="Store settings"
-            className={`inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border ${
-              tab === 'settings'
-                ? 'border-[#345837] bg-[#345837] text-white'
-                : 'border-white/70 bg-white/60 text-[#2e2e2e]'
-            }`}
-          >
-            <Settings className="h-3.5 w-3.5" />
-          </button>
+          {allowedTabs.includes('users') && (
+            <button
+              type="button"
+              onClick={() => switchTab('users')}
+              aria-label="Team users"
+              className={`inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border ${
+                tab === 'users'
+                  ? 'border-[#345837] bg-[#345837] text-white'
+                  : 'border-white/70 bg-white/60 text-[#2e2e2e]'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {allowedTabs.includes('settings') && (
+            <button
+              type="button"
+              onClick={() => switchTab('settings')}
+              aria-label="Store settings"
+              className={`inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border ${
+                tab === 'settings'
+                  ? 'border-[#345837] bg-[#345837] text-white'
+                  : 'border-white/70 bg-white/60 text-[#2e2e2e]'
+              }`}
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onBackToStore}
@@ -361,7 +413,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         <div className="mt-6 space-y-2 border-t border-white/10 pt-5">
-          <div className="truncate px-2 text-[11px] text-[#dedcd6]/60">{user.email}</div>
+          <div className="px-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-semibold text-white">{user.name}</span>
+              <span className="shrink-0 rounded-full bg-[#345837] px-2 py-0.5 text-[9px] font-semibold text-[#f6f4f0] uppercase">
+                {user.role}
+              </span>
+            </div>
+            <div className="mt-0.5 truncate text-[11px] text-[#dedcd6]/60">{user.email}</div>
+          </div>
           <button
             type="button"
             onClick={onBackToStore}
@@ -598,17 +658,32 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           )}
 
           {tab === 'orders' && <OrdersManager orders={orders} />}
-          {tab === 'coupons' && <CouponsManager coupons={coupons} orders={orders} />}
+          {tab === 'coupons' && allowedTabs.includes('coupons') && (
+            <CouponsManager coupons={coupons} orders={orders} />
+          )}
           {tab === 'customers' && <CustomersManager customers={customers} />}
-          {tab === 'products' && <ProductsManager products={products} />}
-          {tab === 'settings' && <SettingsManager settings={settings} />}
+          {tab === 'products' && allowedTabs.includes('products') && (
+            <ProductsManager products={products} />
+          )}
+          {tab === 'users' && allowedTabs.includes('users') && (
+            <UsersManager
+              currentUser={user}
+              users={dashboardUsers}
+              rulesNeeded={usersRulesNeeded}
+            />
+          )}
+          {tab === 'settings' && allowedTabs.includes('settings') && (
+            <SettingsManager settings={settings} onOpenUsers={() => switchTab('users')} />
+          )}
         </div>
       </main>
 
       {/* Mobile Native-Style Fixed Frosted-Glass Bottom App Navigation */}
       <nav
         aria-label="Admin navigation"
-        className="glass-navbar fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 border-t border-white/60 border-b-0 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] lg:hidden"
+        className={`glass-navbar fixed right-0 bottom-0 left-0 z-40 grid border-t border-white/60 border-b-0 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] lg:hidden ${
+          MOBILE_BOTTOM_NAV.length === 3 ? 'grid-cols-3' : 'grid-cols-5'
+        }`}
       >
         {MOBILE_BOTTOM_NAV.map((item) => {
           const active = tab === item.id;

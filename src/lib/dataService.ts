@@ -1,3 +1,4 @@
+import { deleteApp, initializeApp } from 'firebase/app';
 import {
   collection,
   doc,
@@ -12,22 +13,29 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  createUserWithEmailAndPassword,
+  inMemoryPersistence,
+  initializeAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updateProfile,
   User,
 } from 'firebase/auth';
-import { auth, db, isFirebaseConfigured } from './firebase';
+import { auth, db, firebaseConfig, isFirebaseConfigured } from './firebase';
 import {
   CartItem,
   Coupon,
   CustomerNoteRecord,
   CustomerSummary,
   CustomerTag,
+  DashboardUser,
   Order,
   OrderStatus,
   Product,
   StoreSettings,
+  TeamRole,
 } from '../types';
 import { DEFAULT_STORE_SETTINGS, SEED_PRODUCTS } from '../data/seedProducts';
 import { SEED_ORDERS } from '../data/seedOrders';
@@ -40,6 +48,7 @@ const STORAGE_KEYS = {
   customerNotes: 'zarmall_customer_notes_v1',
   settings: 'zarmall_settings_v2',
   demoAdmin: 'zarmall_demo_admin_v1',
+  demoUsers: 'zarmall_demo_users_v1',
 };
 
 export const SEED_COUPONS: Coupon[] = [
@@ -802,27 +811,168 @@ export async function saveSettings(settings: StoreSettings): Promise<void> {
   writeLocal(STORAGE_KEYS.settings, settings);
 }
 
-// ==================== ADMIN AUTH ====================
+// ==================== ADMIN AUTH & TEAM USERS ====================
 
 export interface AdminUser {
+  uid: string;
   email: string;
+  name: string;
+  role: TeamRole;
   mode: 'firebase' | 'demo';
 }
 
-export function subscribeAdminAuth(onChange: (user: AdminUser | null) => void): () => void {
+interface DemoStoredUser extends DashboardUser {
+  password?: string;
+}
+
+const DEFAULT_DEMO_USERS: DemoStoredUser[] = [
+  {
+    uid: 'demo-owner',
+    email: 'admin@zarmall.digital',
+    name: 'Store Owner',
+    role: 'owner',
+    active: true,
+    createdAt: '2026-11-01T09:00:00Z',
+    updatedAt: '2026-11-01T09:00:00Z',
+  },
+];
+
+function ensureDemoUsers(): DemoStoredUser[] {
+  const existing = readLocal<DemoStoredUser[] | null>(STORAGE_KEYS.demoUsers, null);
+  if (existing && existing.length > 0) return existing;
+  localStorage.setItem(STORAGE_KEYS.demoUsers, JSON.stringify(DEFAULT_DEMO_USERS));
+  return DEFAULT_DEMO_USERS;
+}
+
+function defaultNameFromEmail(email: string): string {
+  const prefix = email.split('@')[0] || 'Admin';
+  return prefix
+    .replace(/[._-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function subscribeAdminAuth(
+  onChange: (user: AdminUser | null) => void,
+  onAccessDenied?: (reason: string) => void
+): () => void {
   if (isFirebaseConfigured && auth) {
-    return onAuthStateChanged(auth, (fbUser: User | null) => {
-      if (fbUser) {
-        onChange({ email: fbUser.email || 'admin@zarmall.pk', mode: 'firebase' });
-      } else {
+    const firebaseAuth = auth;
+    return onAuthStateChanged(firebaseAuth, async (fbUser: User | null) => {
+      if (!fbUser) {
         onChange(null);
+        return;
+      }
+
+      const fallbackEmail = fbUser.email || 'admin@zarmall.digital';
+      const fallbackName = fbUser.displayName || defaultNameFromEmail(fallbackEmail);
+
+      if (!db) {
+        onChange({
+          uid: fbUser.uid,
+          email: fallbackEmail,
+          name: fallbackName,
+          role: 'owner',
+          mode: 'firebase',
+        });
+        return;
+      }
+
+      try {
+        const profileRef = doc(db, 'adminUsers', fbUser.uid);
+        const profileSnap = await getDoc(profileRef);
+
+        if (profileSnap.exists()) {
+          const data = profileSnap.data() as DashboardUser;
+          if (!data.active) {
+            onAccessDenied?.(
+              'Your dashboard access has been disabled by a store owner.'
+            );
+            await signOut(firebaseAuth);
+            onChange(null);
+            return;
+          }
+          onChange({
+            uid: fbUser.uid,
+            email: data.email || fallbackEmail,
+            name: data.name || fallbackName,
+            role: data.role || 'owner',
+            mode: 'firebase',
+          });
+          return;
+        }
+
+        // No profile yet: check whether strict team allowlist is already initialized
+        const teamSnap = await getDoc(doc(db, 'config', 'team'));
+        if (teamSnap.exists() && teamSnap.data()?.strictAccess) {
+          onAccessDenied?.(
+            'This account is not authorized for the ZARMALL Dashboard. Ask an Owner to add you from Team Users.'
+          );
+          await signOut(firebaseAuth);
+          onChange(null);
+          return;
+        }
+
+        // First-time bootstrap: register the existing Firebase Console admin as Owner
+        const now = new Date().toISOString();
+        const ownerRecord: DashboardUser = {
+          uid: fbUser.uid,
+          email: fallbackEmail,
+          name: fallbackName,
+          role: 'owner',
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        };
+        const batch = writeBatch(db);
+        batch.set(profileRef, ownerRecord, { merge: true });
+        batch.set(
+          doc(db, 'config', 'team'),
+          { strictAccess: true, initializedAt: now, updatedAt: now },
+          { merge: true }
+        );
+        await batch.commit();
+
+        onChange({
+          uid: fbUser.uid,
+          email: fallbackEmail,
+          name: fallbackName,
+          role: 'owner',
+          mode: 'firebase',
+        });
+      } catch {
+        // Graceful fallback if updated firestore.rules haven't been published yet
+        onChange({
+          uid: fbUser.uid,
+          email: fallbackEmail,
+          name: fallbackName,
+          role: 'owner',
+          mode: 'firebase',
+        });
       }
     });
   }
 
   const push = () => {
     const email = localStorage.getItem(STORAGE_KEYS.demoAdmin);
-    onChange(email ? { email, mode: 'demo' } : null);
+    if (!email) {
+      onChange(null);
+      return;
+    }
+    const users = ensureDemoUsers();
+    const match = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    if (match && !match.active) {
+      localStorage.removeItem(STORAGE_KEYS.demoAdmin);
+      onAccessDenied?.('Your dashboard access has been disabled by a store owner.');
+      onChange(null);
+      return;
+    }
+    onChange({
+      uid: match?.uid || 'demo-owner',
+      email,
+      name: match?.name || defaultNameFromEmail(email),
+      role: match?.role || 'owner',
+      mode: 'demo',
+    });
   };
   push();
   listeners.add(push);
@@ -834,11 +984,18 @@ export async function signInAdmin(email: string, password: string): Promise<void
     await signInWithEmailAndPassword(auth, email.trim(), password);
     return;
   }
-  // Demo mode: accept default credentials or any non-empty password so user can immediately explore
   if (!email.trim() || !password.trim()) {
     throw new Error('Please enter both email and password.');
   }
-  localStorage.setItem(STORAGE_KEYS.demoAdmin, email.trim());
+  const users = ensureDemoUsers();
+  const match = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+  if (match && !match.active) {
+    throw new Error('Your dashboard access has been disabled by a store owner.');
+  }
+  if (match?.password && match.password !== password) {
+    throw new Error('Invalid password for this demo account.');
+  }
+  localStorage.setItem(STORAGE_KEYS.demoAdmin, email.trim().toLowerCase());
   emitLocalChange();
 }
 
@@ -849,6 +1006,201 @@ export async function signOutAdmin(): Promise<void> {
   }
   localStorage.removeItem(STORAGE_KEYS.demoAdmin);
   emitLocalChange();
+}
+
+export function subscribeDashboardUsers(
+  onData: (users: DashboardUser[]) => void,
+  onRulesError?: (needsRulesUpdate: boolean) => void
+): () => void {
+  if (isFirebaseConfigured && db) {
+    const q = query(collection(db, 'adminUsers'), orderBy('createdAt', 'asc'));
+    return onSnapshot(
+      q,
+      (snap) => {
+        onRulesError?.(false);
+        onData(snap.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<DashboardUser, 'uid'>) })));
+      },
+      (err) => {
+        if (err?.code === 'permission-denied') {
+          onRulesError?.(true);
+        }
+        onData([]);
+      }
+    );
+  }
+
+  const push = () => {
+    onRulesError?.(false);
+    const list = ensureDemoUsers().map(({ password: _pw, ...rest }) => rest);
+    onData(list);
+  };
+  push();
+  listeners.add(push);
+  return () => listeners.delete(push);
+}
+
+export interface CreateDashboardUserInput {
+  name: string;
+  email: string;
+  password: string;
+  role: TeamRole;
+  createdBy: string;
+}
+
+function mapFirebaseAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code || '';
+  if (code === 'auth/email-already-in-use') {
+    return 'This email already exists in Firebase Auth. Use another email, or delete the old login in Firebase Console first.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Password must be at least 6 characters long.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid email address.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Email/Password sign-in is disabled in Firebase Console → Authentication → Sign-in method.';
+  }
+  if (code === 'permission-denied') {
+    return 'Firestore rules need to be updated first (publish firestore.rules in Firebase Console → Firestore → Rules).';
+  }
+  return err instanceof Error ? err.message : 'Failed to create dashboard user.';
+}
+
+export async function createDashboardUser(
+  input: CreateDashboardUserInput
+): Promise<DashboardUser> {
+  const cleanName = input.name.trim();
+  const cleanEmail = input.email.trim().toLowerCase();
+  const cleanPassword = input.password;
+
+  if (!cleanName) throw new Error('Please enter the team member’s full name.');
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (cleanPassword.length < 6) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+
+  const now = new Date().toISOString();
+
+  if (isFirebaseConfigured && db) {
+    // Use an isolated in-memory secondary Firebase App so creating the new account
+    // NEVER signs out the currently logged-in store owner.
+    const secondaryAppName = `zarmall-user-creator-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}`;
+    const secondaryApp = initializeApp(firebaseConfig, secondaryAppName);
+    const secondaryAuth = initializeAuth(secondaryApp, {
+      persistence: inMemoryPersistence,
+    });
+
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        secondaryAuth,
+        cleanEmail,
+        cleanPassword
+      );
+      try {
+        await updateProfile(cred.user, { displayName: cleanName });
+      } catch {
+        // Non-blocking
+      }
+
+      const newUser: DashboardUser = stripUndefined({
+        uid: cred.user.uid,
+        email: cleanEmail,
+        name: cleanName,
+        role: input.role,
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: input.createdBy,
+      });
+
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'adminUsers', newUser.uid), newUser);
+      batch.set(
+        doc(db, 'config', 'team'),
+        { strictAccess: true, updatedAt: now },
+        { merge: true }
+      );
+      try {
+        await batch.commit();
+      } catch (firestoreErr) {
+        // Roll back newly created Auth account so no orphan login is left behind
+        try {
+          await cred.user.delete();
+        } catch {
+          // Ignore rollback failure
+        }
+        throw firestoreErr;
+      }
+
+      return newUser;
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    } finally {
+      try {
+        await signOut(secondaryAuth);
+      } catch {
+        // Ignore
+      }
+      try {
+        await deleteApp(secondaryApp);
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  // Demo mode
+  const users = ensureDemoUsers();
+  if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+    throw new Error('A demo user with this email already exists.');
+  }
+  const newDemoUser: DemoStoredUser = {
+    uid: `demo-${Date.now()}`,
+    email: cleanEmail,
+    name: cleanName,
+    role: input.role,
+    active: true,
+    password: cleanPassword,
+    createdAt: now,
+    updatedAt: now,
+    createdBy: input.createdBy,
+  };
+  users.push(newDemoUser);
+  writeLocal(STORAGE_KEYS.demoUsers, users);
+  const { password: _pw, ...publicUser } = newDemoUser;
+  return publicUser;
+}
+
+export async function updateDashboardUser(
+  uid: string,
+  updates: Partial<Pick<DashboardUser, 'name' | 'role' | 'active'>>
+): Promise<void> {
+  const payload = stripUndefined({
+    ...updates,
+    ...(updates.name !== undefined ? { name: updates.name.trim() } : {}),
+    updatedAt: new Date().toISOString(),
+  });
+
+  if (isFirebaseConfigured && db) {
+    await updateDoc(doc(db, 'adminUsers', uid), payload);
+    return;
+  }
+
+  const users = ensureDemoUsers().map((u) => (u.uid === uid ? { ...u, ...payload } : u));
+  writeLocal(STORAGE_KEYS.demoUsers, users);
+}
+
+export async function sendUserPasswordReset(email: string): Promise<void> {
+  if (isFirebaseConfigured && auth) {
+    await sendPasswordResetEmail(auth, email.trim());
+    return;
+  }
+  // Demo mode no-op
 }
 
 export function getStatusLabel(status: OrderStatus): string {

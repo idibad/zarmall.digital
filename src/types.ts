@@ -132,3 +132,16 @@ export interface StoreSettings {
   announcementText: string;
   codNote: string;
 }
+
+export type TeamRole = 'owner' | 'manager' | 'staff';
+
+export interface DashboardUser {
+  uid: string;
+  email: string;
+  name: string;
+  role: TeamRole;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: string;
+}
