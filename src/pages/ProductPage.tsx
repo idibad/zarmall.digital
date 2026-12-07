@@ -18,7 +18,6 @@ import {
 import { ColorVariant, Product, StoreSettings } from '../types';
 import { PolicySection } from './PoliciesPage';
 import { BrandLogo } from '../components/BrandLogo';
-import { ProductCard } from '../components/ProductCard';
 import { formatPKR, toWhatsAppNumber } from '../lib/format';
 import { applyPageSeo, SITE_URL } from '../lib/seo';
 
@@ -290,7 +289,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
       </header>
 
       {/* Main Product Details Content */}
-      <main className="mx-auto max-w-7xl px-3.5 pt-4 pb-28 sm:px-6 sm:pt-8 sm:pb-20 lg:px-8">
+      <main className="mx-auto max-w-7xl px-3.5 pt-4 pb-14 sm:px-6 sm:pt-8 sm:pb-16 lg:px-8">
         {/* Clean Breadcrumb + Share */}
         <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">
           <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.12em] text-[#62605b] uppercase">
@@ -613,41 +612,168 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </div>
         </div>
 
-        {/* Related Products Section */}
+        {/* Compact Related Products Strip */}
         {relatedProducts.length > 0 && (
-          <section className="mt-16 border-t border-[#dedcd6] pt-12 sm:mt-20">
+          <section className="mt-12 border-t border-[#dedcd6] pt-10 sm:mt-16 sm:pt-12">
             <div className="flex items-end justify-between gap-4">
               <div>
                 <span className="text-[11px] font-semibold tracking-[0.14em] text-[#345837] uppercase">
                   Continue Exploring
                 </span>
-                <h2 className="mt-1 font-editorial text-3xl font-medium text-[#2e2e2e]">
+                <h2 className="mt-1 font-editorial text-2xl font-medium text-[#2e2e2e] sm:text-3xl">
                   More From ZARMALL
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onBack}
-                className="cursor-pointer rounded-full border border-[#dedcd6] bg-[#efede7]/70 px-4 py-2 text-xs font-medium text-[#2e2e2e] hover:border-[#2e2e2e]"
+                className="cursor-pointer rounded-full border border-[#dedcd6] bg-[#efede7]/70 px-4 py-2 text-xs font-medium text-[#2e2e2e] transition hover:border-[#2e2e2e]"
               >
-                View All ({allProducts.length})
+                View All
               </button>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-5 sm:gap-8 md:grid-cols-2 lg:gap-10">
-              {relatedProducts.map((rel) => (
-                <ProductCard
-                  key={rel.id}
-                  product={rel}
-                  onQuickOrder={(p, c) => onQuickOrder(p, c, 1)}
-                  onAddToBag={(p, c) => onAddToBag(p, c, 1)}
-                  onInspect={(p, c) => onSelectProduct(p, c)}
-                />
-              ))}
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              {relatedProducts.map((rel) => {
+                const defaultRelColor =
+                  rel.colors.find((c) => c.inStock) ?? rel.colors[0];
+                return (
+                  <article
+                    key={rel.id}
+                    className="group flex flex-col overflow-hidden rounded-[20px] border border-[#dedcd6] bg-[#efede7]/65 transition hover:border-[#345837]/40 hover:shadow-[0_12px_28px_rgba(46,46,46,0.06)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(rel, defaultRelColor)}
+                      className="relative aspect-square w-full cursor-pointer overflow-hidden bg-[#dedcd6] text-left"
+                    >
+                      <img
+                        src={defaultRelColor?.image || rel.image}
+                        alt={rel.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                      />
+                      {rel.badge && (
+                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#f6f4f0]/90 px-2 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-[#2e2e2e] uppercase">
+                          <span className="h-1.5 w-1.5 rotate-45 bg-[#40ad4b]" />
+                          {rel.badge}
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="flex flex-1 flex-col justify-between p-3">
+                      <button
+                        type="button"
+                        onClick={() => onSelectProduct(rel, defaultRelColor)}
+                        className="cursor-pointer text-left"
+                      >
+                        <h3 className="line-clamp-2 text-xs leading-snug font-medium text-[#2e2e2e] transition group-hover:text-[#345837] sm:text-[13px]">
+                          {rel.name}
+                        </h3>
+                      </button>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold text-[#345837] sm:text-sm">
+                            {formatPKR(rel.price)}
+                          </div>
+                          {rel.colors.length > 0 && (
+                            <div className="mt-1 flex items-center gap-1">
+                              {rel.colors.slice(0, 4).map((c) => (
+                                <span
+                                  key={c.id}
+                                  className="h-2.5 w-2.5 rounded-full border border-black/15"
+                                  style={{ backgroundColor: c.hex }}
+                                  title={c.name}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!rel.inStock}
+                          onClick={() => onAddToBag(rel, defaultRelColor, 1)}
+                          aria-label={`Add ${rel.name} to bag`}
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#345837]/30 bg-white text-[#345837] transition hover:bg-[#345837] hover:text-white disabled:opacity-40"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
       </main>
+
+      {/* Clean Minimal Footer (with bottom clearance for mobile sticky COD bar) */}
+      <footer className="border-t border-[#dedcd6] bg-[#efede7]/70 pb-20 md:pb-0">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center lg:px-8">
+          <div>
+            <button type="button" onClick={onBack} className="cursor-pointer" aria-label="ZARMALL Home">
+              <BrandLogo variant="dark" className="h-6 w-auto" />
+            </button>
+            <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-[#62605b]">
+              Minimalist stoneware cups, plates, and bowls curated for calm modern homes across Pakistan.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3.5 text-xs font-medium text-[#62605b] sm:gap-4">
+            <button
+              type="button"
+              onClick={onOpenTrack}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Track Order
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenPolicies('returns')}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Return &amp; Exchange Policy
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenPolicies('shipping')}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Shipping &amp; COD
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenPolicies('privacy')}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Privacy
+            </button>
+            <span>·</span>
+            <a
+              href={`https://wa.me/${toWhatsAppNumber(settings.whatsappNumber)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[#345837] transition hover:text-[#2e2e2e]"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp · +92 341 8126442
+            </a>
+            <span>·</span>
+            <a href="tel:+923418126442" className="transition hover:text-[#2e2e2e]">
+              Call Us
+            </a>
+          </div>
+        </div>
+        <div className="border-t border-[#dedcd6]/80 px-4 py-4 text-center text-[11px] text-[#62605b]">
+          © {new Date().getFullYear()} {settings.storeName}. All rights reserved · Cash on Delivery Pakistan
+        </div>
+      </footer>
 
       {/* Sticky Mobile Bottom COD Bar */}
       <div className="glass-navbar fixed right-0 bottom-0 left-0 z-30 border-t border-white/60 border-b-0 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
