@@ -4,6 +4,7 @@ import { DEFAULT_STORE_SETTINGS, SEED_PRODUCTS } from './data/seedProducts';
 import { subscribeProducts, subscribeSettings } from './lib/dataService';
 import { StorefrontPage } from './pages/StorefrontPage';
 import { ProductPage } from './pages/ProductPage';
+import { PoliciesPage, PolicySection } from './pages/PoliciesPage';
 import { CheckoutDrawer } from './components/CheckoutDrawer';
 import { TrackOrderModal } from './components/TrackOrderModal';
 
@@ -13,12 +14,20 @@ const AdminPage = lazy(() => import('./pages/AdminPage'));
 type RouteState =
   | { view: 'store' }
   | { view: 'admin' }
-  | { view: 'product'; productId: string };
+  | { view: 'product'; productId: string }
+  | { view: 'policies'; section?: PolicySection };
 
 function parseHashRoute(): RouteState {
   const hash = window.location.hash || '#/';
   if (hash.startsWith('#/admin')) {
     return { view: 'admin' };
+  }
+  const policyMatch = hash.match(/^#\/policies(?:\/(returns|shipping|privacy))?/);
+  if (policyMatch) {
+    return {
+      view: 'policies',
+      section: policyMatch[1] as PolicySection | undefined,
+    };
   }
   const prodMatch = hash.match(/^#\/product\/([^/?#]+)/);
   if (prodMatch) {
@@ -142,6 +151,11 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0 });
   };
 
+  const navigateToPolicies = (section?: PolicySection) => {
+    window.location.hash = section ? `#/policies/${section}` : '#/policies';
+    if (!section) window.scrollTo({ top: 0 });
+  };
+
   const activeProduct = useMemo(() => {
     if (route.view !== 'product') return null;
     return products.find((p) => p.id === route.productId) ?? null;
@@ -171,7 +185,16 @@ export const App: React.FC = () => {
 
   return (
     <>
-      {route.view === 'product' && activeProduct ? (
+      {route.view === 'policies' ? (
+        <PoliciesPage
+          settings={settings}
+          bagCount={totalBagCount}
+          initialSection={route.section}
+          onBack={navigateToStore}
+          onOpenBag={handleOpenBag}
+          onOpenTrack={() => setTrackOpen(true)}
+        />
+      ) : route.view === 'product' && activeProduct ? (
         <ProductPage
           product={activeProduct}
           allProducts={products}
@@ -184,6 +207,7 @@ export const App: React.FC = () => {
           onAddToBag={handleAddToBag}
           onOpenBag={handleOpenBag}
           onOpenTrack={() => setTrackOpen(true)}
+          onOpenPolicies={navigateToPolicies}
         />
       ) : (
         <StorefrontPage
@@ -197,6 +221,7 @@ export const App: React.FC = () => {
           onAddToBag={(p, c) => handleAddToBag(p, c, 1)}
           onOpenBag={handleOpenBag}
           onOpenTrack={() => setTrackOpen(true)}
+          onOpenPolicies={navigateToPolicies}
         />
       )}
 

@@ -6,12 +6,18 @@ import {
   Plus,
   Save,
   Search,
+  Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
 import { ColorVariant, Product, ProductCategory } from '../../types';
 import { formatPKR } from '../../lib/format';
-import { deleteProduct, saveProduct, seedProductsToFirebase } from '../../lib/dataService';
+import {
+  deleteProduct,
+  saveProduct,
+  seedProductsToFirebase,
+  syncSeoProductNamesToFirebase,
+} from '../../lib/dataService';
 import { isFirebaseConfigured } from '../../lib/firebase';
 
 interface ProductsManagerProps {
@@ -65,6 +71,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [seeding, setSeeding] = useState(false);
+  const [updatingSeo, setUpdatingSeo] = useState(false);
   const [seedMessage, setSeedMessage] = useState('');
 
   const filtered = useMemo(() => {
@@ -600,15 +607,41 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
 
         <div className="flex flex-wrap items-center gap-2">
           {isFirebaseConfigured && (
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={handleSeedFirebase}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#dedcd6] bg-white px-4 py-2.5 text-xs font-medium text-[#2e2e2e] hover:border-[#345837]"
-            >
-              <CloudUpload className="h-3.5 w-3.5 text-[#345837]" />
-              {seeding ? 'Syncing...' : 'Sync 22 Products to Firebase'}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={updatingSeo}
+                onClick={async () => {
+                  setActionError('');
+                  setUpdatingSeo(true);
+                  try {
+                    const count = await syncSeoProductNamesToFirebase();
+                    setSeedMessage(
+                      `Updated SEO names & descriptions on ${count} live product(s) without restoring deleted items.`
+                    );
+                  } catch (err) {
+                    setActionError(
+                      err instanceof Error ? err.message : 'Could not update SEO titles.'
+                    );
+                  } finally {
+                    setUpdatingSeo(false);
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#345837]/35 bg-[#e8f2ea]/70 px-4 py-2.5 text-xs font-semibold text-[#345837] hover:bg-[#e8f2ea] disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {updatingSeo ? 'Updating SEO...' : 'Apply SEO Titles'}
+              </button>
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={handleSeedFirebase}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#dedcd6] bg-white px-4 py-2.5 text-xs font-medium text-[#2e2e2e] hover:border-[#345837]"
+              >
+                <CloudUpload className="h-3.5 w-3.5 text-[#345837]" />
+                {seeding ? 'Syncing...' : 'Sync All Seed'}
+              </button>
+            </>
           )}
           <button
             type="button"

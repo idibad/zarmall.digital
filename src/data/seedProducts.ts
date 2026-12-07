@@ -8,7 +8,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   freeDeliveryThreshold: 5000,
   announcementText: 'Cash on Delivery Across Pakistan · Free Delivery Above Rs. 5,000',
   codNote:
-    'Pay safely in cash at your doorstep. Every piece is double bubble-wrapped with transit-damage replacement.',
+    'Pay safely in cash at your doorstep. Double bubble-wrapped with free replacement for any transit-broken item in your next order.',
 };
 
 const p = (id: string, count: number) =>
@@ -19,12 +19,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '438303754',
     sku: 'ZRM-438303754',
-    name: 'Imported Porcelain Tea & Coffee Mugs Set (6 Pc)',
+    name: 'Japanese Porcelain Tea & Coffee Mugs — Set of 6 (200ml)',
     subtitle: 'Set of 6 · 200ml Japanese Porcelain',
     category: 'cups',
     price: 3300,
     description:
-      'Japanese imported porcelain tea and coffee mugs with charming everyday styling. Food-safe glaze, comfortable handle, and ideal for daily chai or hosting.',
+      'Japanese imported 200ml porcelain tea and coffee mugs crafted for daily chai, cappuccino, and hosting. Smooth food-safe glaze with comfortable grip handles.',
     material: 'Imported Ceramic / Porcelain',
     dimensions: 'Approx. 200 ml · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -61,12 +61,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '438224278',
     sku: 'ZRM-438224278',
-    name: 'Imported Large Tea & Soup Mugs Set (6 Pc · 500ml)',
-    subtitle: 'Set of 6 · 500ml Oversized Porcelain',
+    name: 'Oversized 500ml Porcelain Soup & Latte Mugs — Set of 6',
+    subtitle: 'Set of 6 · 500ml Large Ceramic Mugs',
     category: 'cups',
     price: 4100,
     description:
-      'Generously sized 500ml imported Japanese mugs designed for hearty soups, lattes, and oversized tea pours. Durable everyday ceramic with easy cleanup.',
+      'Generously sized 500ml Japanese imported porcelain mugs made for hearty soups, lattes, hot chocolate, and oversized tea pours. Durable glaze with effortless cleanup.',
     material: 'Imported Ceramic / Porcelain',
     dimensions: '500 ml capacity · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -103,12 +103,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927468293',
     sku: 'ZRM-927468293',
-    name: 'Imported Porcelain Cute Cartoon Tea Cups (6 Pc)',
-    subtitle: 'Set of 6 · Yellow Porcelain Finish',
+    name: 'Sunlit Yellow Illustrated Porcelain Tea Cups — Set of 6',
+    subtitle: 'Set of 6 · Yellow Glazed Porcelain',
     category: 'cups',
     price: 1850,
     description:
-      'Expertly crafted imported porcelain tea cups with playful minimalist illustrations, smooth food-safe non-toxic glaze, and a refined rim for comfortable sipping.',
+      'Cheerful yellow imported porcelain tea cups accented with playful minimalist illustrations, finished in a smooth food-safe non-toxic glaze with a refined sipping rim.',
     material: 'Imported Porcelain',
     dimensions: 'Pack of 6 · Everyday Tea Size',
     care: 'Scratch & chip resistant glaze',
@@ -122,12 +122,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927457714',
     sku: 'ZRM-927457714',
-    name: 'Imported Fine Bone China Tea Cups Set (6 Pc · 125ml)',
+    name: 'Petite 125ml Fine Bone China Chai & Espresso Cups — Set of 6',
     subtitle: 'Set of 6 · 125ml Fine Bone China',
     category: 'cups',
     price: 1950,
     description:
-      'Delicate 125ml imported fine bone china tea cups with a refined rim and smooth food-grade glaze—ideal for daily chai, espresso, or guests.',
+      'Delicate 125ml imported fine bone china cups with a refined rim and glossy food-grade glaze—perfectly proportioned for Pakistani doodh patti chai, espresso, or guests.',
     material: 'Fine Bone China',
     dimensions: '125 ml capacity · Pack of 6',
     care: 'Scratch & chip resistant glaze',
@@ -141,12 +141,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927456788',
     sku: 'ZRM-927456788',
-    name: 'Cute Cartoonish Porcelain Tea Mugs & Cups Set (6 Pc)',
-    subtitle: 'Set of 6 · White Glazed Porcelain',
+    name: 'Playful White Glazed Porcelain Coffee Mugs — Set of 6',
+    subtitle: 'Set of 6 · Illustrated White Porcelain',
     category: 'cups',
     price: 2850,
     description:
-      'Charming imported white porcelain tea mugs crafted for everyday durability with a smooth non-toxic glaze and refined drinking rim.',
+      'Charming white imported porcelain coffee and tea mugs featuring subtle illustrated artwork, engineered for everyday durability with a smooth non-toxic glaze.',
     material: 'Imported Porcelain',
     dimensions: 'Pack of 6 · Mug Size',
     care: 'Scratch & chip resistant glaze',
@@ -160,12 +160,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927458690',
     sku: 'ZRM-927458690',
-    name: 'Imported Quality Porcelain Tea Cups Set (6 Pc)',
-    subtitle: 'Set of 6 · Classic White Porcelain',
+    name: 'Classic Pure White Porcelain Tea Cups — Set of 6',
+    subtitle: 'Set of 6 · Timeless White Porcelain',
     category: 'cups',
     price: 2650,
     description:
-      'Timeless white imported porcelain tea cups balancing quiet elegance with everyday durability. Finished with a smooth food-safe glaze.',
+      'Timeless pure white imported porcelain tea cups balancing quiet elegance with everyday strength. Finished with a scratch-resistant food-safe glaze.',
     material: 'Imported Porcelain',
     dimensions: 'Pack of 6 · Classic Tea Size',
     care: 'Scratch & chip resistant glaze',
@@ -179,12 +179,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927467311',
     sku: 'ZRM-927467311',
-    name: 'Bone China Handleless Green Tea Cups (6 Pc · 100ml)',
-    subtitle: 'Set of 6 · 100ml Kahwa & Green Tea',
+    name: 'Handleless Bone China Kahwa & Green Tea Cups — Set of 6 (100ml)',
+    subtitle: 'Set of 6 · 100ml Japanese-Style Kahwa Cups',
     category: 'cups',
     price: 1820,
     description:
-      'Minimalist handleless bone china green tea and kahwa cups imported for refined everyday tea rituals. Compact 100ml pour with chip-resistant glaze.',
+      'Minimalist handleless fine bone china green tea and Kashmiri kahwa cups crafted for calm everyday tea rituals. Compact 100ml pour with chip-resistant glaze.',
     material: 'Fine Bone China',
     dimensions: '100 ml capacity · Pack of 6',
     care: 'Scratch & chip resistant glaze',
@@ -199,12 +199,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927462574',
     sku: 'ZRM-927462574',
-    name: 'Fine Bone China Tea Cups Set (6 Pc)',
-    subtitle: 'Set of 6 · White Fine Bone China',
+    name: 'Minimalist White Fine Bone China Tea Cups — Set of 6',
+    subtitle: 'Set of 6 · Lightweight Bone China',
     category: 'cups',
     price: 2850,
     description:
-      'Lightweight fine bone china tea cups with a refined silhouette and smooth food-grade glaze, suited for casual tea time or formal hosting.',
+      'Lightweight white fine bone china tea cups with a clean modern silhouette and food-grade glaze, suited for casual afternoon chai or formal dinner hosting.',
     material: 'Fine Bone China',
     dimensions: 'Pack of 6 · Standard Tea Size',
     care: 'Scratch & chip resistant glaze',
@@ -218,12 +218,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '497205819',
     sku: 'ZRM-497205819',
-    name: 'Imported Stoneware Tumbler & Glass Set (6 Pc)',
-    subtitle: 'Set of 6 · White Stoneware Drinkware',
+    name: 'Nordic White Ceramic Stoneware Water Tumblers — Set of 6',
+    subtitle: 'Set of 6 · Modern Stoneware Drinkware',
     category: 'cups',
     price: 2049,
     description:
-      'Carved from durable imported stoneware, these clean white ceramic tumblers are ideal for water, cold drinks, lassi, or iced coffee on daily and festive tables.',
+      'Sculpted from durable imported stoneware, these clean white ceramic tumblers are ideal for chilled water, iced coffee, lassi, or fresh juices on daily and festive tables.',
     material: 'Imported Stoneware',
     dimensions: 'Pack of 6 · Tumbler Set',
     care: 'Dishwasher safe',
@@ -237,12 +237,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927469293',
     sku: 'ZRM-927469293',
-    name: 'Imported Fine Bone China Tea Cups (6 Pc)',
-    subtitle: 'Set of 6 · Crisp White Glaze',
+    name: 'Signature Crisp White Bone China Chai Cups — Set of 6',
+    subtitle: 'Set of 6 · Fine Bone China Glaze',
     category: 'cups',
     price: 2700,
     description:
-      'Elegantly proportioned imported fine bone china tea cups with a non-toxic food-safe finish and smooth comfortable rim for everyday enjoyment.',
+      'Elegantly proportioned imported fine bone china chai cups with a crisp white food-safe finish and smooth comfortable rim for everyday enjoyment.',
     material: 'Fine Bone China',
     dimensions: 'Pack of 6 · Standard Tea Size',
     care: 'Scratch & chip resistant glaze',
@@ -256,12 +256,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '497139902',
     sku: 'ZRM-497139902',
-    name: 'Japanese Fine Bone China Tea Cups (6 Pc · 130ml)',
-    subtitle: 'Set of 6 · 130ml Lightweight Bone China',
+    name: 'Japanese Featherlight 130ml Bone China Tea Cups — Set of 6',
+    subtitle: 'Set of 6 · 130ml Japan-Imported Bone China',
     category: 'cups',
     price: 2099,
     description:
-      'Imported directly from Japan and crafted from featherlight bone china material—designed for everyday chai rituals and special gatherings alike.',
+      'Imported directly from Japan in featherlight fine bone china—refined 130ml tea cups built for everyday chai rituals, gifting, and special family gatherings.',
     material: 'Fine Bone China (Japan Imported)',
     dimensions: '130 ml capacity · Pack of 6',
     care: 'Gentle wash recommended',
@@ -277,12 +277,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '456070262',
     sku: 'ZRM-456070262',
-    name: 'Imported Porcelain Rice Dinner Plates (6 Pc · 10 Inch)',
-    subtitle: 'Set of 6 · 10" Round Dinner Plates',
+    name: 'Japanese Porcelain 10" Rice & Dinner Plates — Set of 6',
+    subtitle: 'Set of 6 · 10-Inch Round Dinner Plates',
     category: 'plates',
     price: 3499,
     description:
-      'Generous 10-inch Japanese imported porcelain rice and dinner plates with classic blue accents—built for daily family dining and easy care.',
+      'Generous 10-inch Japanese imported porcelain rice and dinner plates with classic blue accents—ideal for biryani, main courses, and everyday family dining.',
     material: 'Imported Porcelain',
     dimensions: '10 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -297,12 +297,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927472227',
     sku: 'ZRM-927472227',
-    name: 'Fine Bone China Printed Dessert Plates (6 Pc · 5 Inch)',
-    subtitle: 'Set of 6 · 5" Round Dessert Plates',
+    name: 'Fine Bone China 5" Printed Dessert & Fruit Plates — Set of 6',
+    subtitle: 'Set of 6 · 5-Inch Round Dessert Plates',
     category: 'plates',
     price: 2480,
     description:
-      'Compact 5-inch imported fine bone china dessert plates with a refined printed finish and smooth food-safe glaze, ideal for sweets, fruit, and tea snacks.',
+      'Compact 5-inch imported fine bone china dessert plates with a delicate printed motif and smooth food-safe glaze—ideal for mithai, fruit, and evening tea snacks.',
     material: 'Fine Bone China',
     dimensions: '5 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -316,12 +316,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '537815295',
     sku: 'ZRM-537815295',
-    name: 'Fine Bone China Floral Dessert Plates (6 Pc · 6 Inch)',
-    subtitle: 'Set of 6 · 6" Round Japanese Bone China',
+    name: 'Japanese Floral Bone China 6" Dessert Plates — Set of 6',
+    subtitle: 'Set of 6 · 6-Inch Round Floral Plates',
     category: 'plates',
     price: 2950,
     description:
-      'Japanese imported floral dessert plates crafted from chip-resistant fine bone china. Brings quiet refinement to desserts, pastries, and small servings.',
+      'Japanese imported 6-inch floral dessert plates crafted from chip-resistant fine bone china. Brings effortless grace to cakes, pastries, and starter servings.',
     material: 'Fine Bone China / Porcelain',
     dimensions: '6 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -335,12 +335,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927461667',
     sku: 'ZRM-927461667',
-    name: 'Fine Bone China Embossed Quarter Plates (6 Pc · 8 Inch)',
-    subtitle: 'Set of 6 · 8" Round Quarter Plates',
+    name: 'Embossed Fine Bone China 8" Quarter Plates — Set of 6',
+    subtitle: 'Set of 6 · 8-Inch Round Quarter & Side Plates',
     category: 'plates',
     price: 2900,
     description:
-      'Elegant 8-inch imported quarter plates featuring refined embossed detailing and scratch-resistant non-toxic glaze for casual meals or formal hosting.',
+      'Elegant 8-inch imported fine bone china quarter plates featuring subtle embossed detailing and a scratch-resistant non-toxic glaze for everyday meals or formal dining.',
     material: 'Fine Bone China',
     dimensions: '8 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -355,12 +355,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '537790596',
     sku: 'ZRM-537790596',
-    name: 'Fine Bone China Floral Dessert Plates (6 Pc · 6.5 Inch)',
-    subtitle: 'Set of 6 · 6.5" Round Floral Print',
+    name: 'Botanical Floral Bone China 6.5" Pastry Plates — Set of 6',
+    subtitle: 'Set of 6 · 6.5-Inch Round Botanical Print',
     category: 'plates',
     price: 2749,
     description:
-      '6.5-inch Japanese imported bone china plates decorated with delicate floral motifs. Durable, chip-resistant, and effortless to clean.',
+      '6.5-inch Japanese imported bone china pastry and side plates adorned with delicate botanical florals. Durable, chip-resistant, and dishwasher safe.',
     material: 'Fine Bone China / Porcelain',
     dimensions: '6.5 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -374,12 +374,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '620866844',
     sku: 'ZRM-620866844',
-    name: 'Premium Golden Printed Saucers Set (6 Pc)',
+    name: 'Gold-Trimmed Floral Porcelain Tea Saucers — Set of 6',
     subtitle: 'Set of 6 · Saucers Only (Cups Not Included)',
     category: 'plates',
     price: 1399,
     description:
-      'Six beautifully crafted imported porcelain saucers accented with golden floral prints—ideal for pairing with tea cups or serving biscuits and desserts.',
+      'Six imported porcelain tea saucers accented with golden floral prints—ideal for pairing with white tea cups or serving biscuits, dates, and small desserts.',
     material: 'Imported Porcelain',
     dimensions: 'Pack of 6 Saucers · Round',
     care: 'Gentle wash recommended',
@@ -393,12 +393,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927467310',
     sku: 'ZRM-927467310',
-    name: 'Blush Solid Imported Dessert Plates (6 Pc · 8 Inch)',
-    subtitle: 'Set of 6 · 8" Solid Pink Glaze',
+    name: 'Blush Pink Glazed Ceramic 8" Quarter Plates — Set of 6',
+    subtitle: 'Set of 6 · 8-Inch Solid Blush Glaze',
     category: 'plates',
     price: 2499,
     description:
-      'Soft blush-pink 8-inch imported dessert and side plates with a smooth food-grade glaze. Chip-resistant everyday elegance for modern tables.',
+      'Soft blush-pink 8-inch imported ceramic quarter and dessert plates with a glossy food-grade glaze. Chip-resistant everyday sophistication for modern tables.',
     material: 'Imported Glazed Ceramic',
     dimensions: '8 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -412,12 +412,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '537797510',
     sku: 'ZRM-537797510',
-    name: 'Fine Bone White Square Dessert Plates (6 Pc · 6 Inch)',
-    subtitle: 'Set of 6 · 6" Square White Bone China',
+    name: 'Pure White Square Bone China 6" Dessert Plates — Set of 6',
+    subtitle: 'Set of 6 · 6-Inch Square White Bone China',
     category: 'plates',
     price: 2900,
     description:
-      'Crisp minimalist square dessert plates crafted from Japanese imported fine bone china. Clean architectural edges elevate pastries, salads, and starters.',
+      'Crisp minimalist 6-inch square dessert plates crafted from Japanese imported fine bone china. Clean architectural edges elevate pastries, salads, and appetizers.',
     material: 'Fine Bone China / Porcelain',
     dimensions: '6 inch · Square · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -431,12 +431,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '537833006',
     sku: 'ZRM-537833006',
-    name: 'Fine Bone China Floral Square Plates (6 Pc · 6 Inch)',
-    subtitle: 'Set of 6 · 6" Square Floral Bone China',
+    name: 'Floral Square Fine Bone China 6" Starter Plates — Set of 6',
+    subtitle: 'Set of 6 · 6-Inch Square Floral Bone China',
     category: 'plates',
     price: 3000,
     description:
-      'Sophisticated 6-inch square bone china dessert plates imported from Japan, pairing modern geometric edges with timeless floral craftsmanship.',
+      'Refined 6-inch square fine bone china starter and dessert plates imported from Japan, pairing modern geometric contours with timeless floral artwork.',
     material: 'Fine Bone China / Porcelain',
     dimensions: '6 inch · Square · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -450,12 +450,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '537808447',
     sku: 'ZRM-537808447',
-    name: 'Fine Porcelain Black Square Dessert Plates (6 Pc · 7 Inch)',
-    subtitle: 'Set of 6 · 7" Matte Black Square',
+    name: 'Matte Black Square Porcelain 7" Serving Plates — Set of 6',
+    subtitle: 'Set of 6 · 7-Inch Matte Black Square',
     category: 'plates',
     price: 2999,
     description:
-      'Sleek 7-inch black square porcelain plates imported from Japan—modern architectural tableware crafted for desserts, appetizers, and evening hosting.',
+      'Sleek 7-inch matte black square porcelain plates imported from Japan—architectural contemporary tableware crafted for desserts, starters, and evening hosting.',
     material: 'Imported Porcelain',
     dimensions: '7 inch · Square · Pack of 6',
     care: 'Microwave & dishwasher safe',
@@ -470,12 +470,12 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: '927450834',
     sku: 'ZRM-927450834',
-    name: 'Warm Yellow Imported Dessert Plates (6 Pc · 8 Inch)',
-    subtitle: 'Set of 6 · 8" Solid Yellow Glaze',
+    name: 'Warm Yellow Glazed Ceramic 8" Side Plates — Set of 6',
+    subtitle: 'Set of 6 · 8-Inch Solid Yellow Glaze',
     category: 'plates',
     price: 2650,
     description:
-      'Cheerful solid yellow 8-inch imported dessert and side plates with a refined edge and food-safe non-toxic glaze built for everyday dining.',
+      'Sun-warmed solid yellow 8-inch imported ceramic side and dessert plates with a smooth rim and food-safe non-toxic glaze designed for bright everyday dining.',
     material: 'Imported Glazed Ceramic',
     dimensions: '8 inch diameter · Round · Pack of 6',
     care: 'Microwave & dishwasher safe',

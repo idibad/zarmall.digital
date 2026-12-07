@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { ColorVariant, Product, ProductCategory, StoreSettings } from '../types';
+import { PolicySection } from './PoliciesPage';
 import { BrandLogo } from '../components/BrandLogo';
 import { ProductCard } from '../components/ProductCard';
 import { formatPKR, toWhatsAppNumber } from '../lib/format';
@@ -26,6 +27,7 @@ interface StorefrontPageProps {
   onAddToBag: (product: Product, color?: ColorVariant) => void;
   onOpenBag: () => void;
   onOpenTrack: () => void;
+  onOpenPolicies: (section?: PolicySection) => void;
 }
 
 type CategoryFilter = 'all' | ProductCategory;
@@ -49,6 +51,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   onAddToBag,
   onOpenBag,
   onOpenTrack,
+  onOpenPolicies,
 }) => {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -335,8 +338,16 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 <span className="font-editorial text-2xl text-[#40ad4b]">02</span>
                 <h3 className="mt-1.5 font-editorial text-xl text-[#f6f4f0]">Breakage Protection</h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#dedcd6]/75">
-                  Multi-layer bubble wrap & corrugated boxes. Free instant replacement if anything chips in transit.
+                  Multi-layer bubble wrap &amp; sturdy cartons. If a piece breaks in transit, we
+                  pack a free replacement in your next order.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => onOpenPolicies('returns')}
+                  className="mt-2 cursor-pointer text-[11px] font-semibold text-[#9fe0a6] hover:underline"
+                >
+                  Read Return &amp; Breakage Policy →
+                </button>
               </div>
               <div className="rounded-2xl border border-[#dedcd6]/15 bg-white/[0.03] p-4 sm:p-5">
                 <span className="font-editorial text-2xl text-[#40ad4b]">03</span>
@@ -367,6 +378,30 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               className="cursor-pointer transition hover:text-[#2e2e2e]"
             >
               Track Order
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenPolicies('returns')}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Return &amp; Exchange Policy
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenPolicies('shipping')}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Shipping &amp; COD
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenPolicies('privacy')}
+              className="cursor-pointer transition hover:text-[#2e2e2e]"
+            >
+              Privacy
             </button>
             <span>·</span>
             <a

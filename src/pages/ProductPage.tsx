@@ -16,9 +16,11 @@ import {
   Truck,
 } from 'lucide-react';
 import { ColorVariant, Product, StoreSettings } from '../types';
+import { PolicySection } from './PoliciesPage';
 import { BrandLogo } from '../components/BrandLogo';
 import { ProductCard } from '../components/ProductCard';
 import { formatPKR, toWhatsAppNumber } from '../lib/format';
+import { applyPageSeo, SITE_URL } from '../lib/seo';
 
 interface ProductPageProps {
   product: Product;
@@ -32,6 +34,7 @@ interface ProductPageProps {
   onAddToBag: (product: Product, color: ColorVariant | undefined, quantity: number) => void;
   onOpenBag: () => void;
   onOpenTrack: () => void;
+  onOpenPolicies: (section?: PolicySection) => void;
 }
 
 export const ProductPage: React.FC<ProductPageProps> = ({
@@ -46,6 +49,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   onAddToBag,
   onOpenBag,
   onOpenTrack,
+  onOpenPolicies,
 }) => {
   const defaultColor =
     initialColor ?? product.colors.find((c) => c.inStock) ?? product.colors[0];
@@ -76,53 +80,83 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setCopiedLink(false);
   }, [product.id, initialColor, gallery]);
 
-  // Dynamic per-product document title, meta description & Product JSON-LD
+  // Dynamic per-product SEO meta tags (title, description, OG, Twitter) + Product & Breadcrumb JSON-LD
   useEffect(() => {
-    const prevTitle = document.title;
-    const descEl = document.querySelector('meta[name="description"]');
-    const prevDesc = descEl?.getAttribute('content') ?? '';
+    const productUrl = `${SITE_URL}/#/product/${encodeURIComponent(product.id)}`;
+    const primaryImgUrl = product.image.startsWith('http')
+      ? product.image
+      : `${SITE_URL}/${product.image.replace(/^\.\//, '')}`;
+    const allImageUrls = gallery.map((img) =>
+      img.startsWith('http') ? img : `${SITE_URL}/${img.replace(/^\.\//, '')}`
+    );
 
-    document.title = `${product.name} (${formatPKR(product.price)}) — ZARMALL`;
-    if (descEl) {
-      descEl.setAttribute(
-        'content',
-        `${product.name} — ${formatPKR(product.price)}. ${product.description} Cash on Delivery across Pakistan.`
-      );
-    }
-
-    const scriptId = 'zarmall-product-jsonld';
-    let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
-    if (!scriptEl) {
-      scriptEl = document.createElement('script');
-      scriptEl.id = scriptId;
-      scriptEl.type = 'application/ld+json';
-      document.head.appendChild(scriptEl);
-    }
-    scriptEl.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: product.name,
-      sku: product.sku,
-      description: product.description,
-      image: `https://zarmall.digital/${product.image.replace(/^\.\//, '')}`,
-      brand: { '@type': 'Brand', name: 'ZARMALL' },
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: 'PKR',
-        price: product.price,
-        availability: product.inStock
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
-        url: `https://zarmall.digital/#/product/${product.id}`,
+    return applyPageSeo({
+      title: `${product.name} (${formatPKR(product.price)}) — ZARMALL Pakistan`,
+      description: `${product.name} — ${formatPKR(product.price)}. ${product.description} Cash on Delivery across Pakistan with safe protective packing.`,
+      url: productUrl,
+      image: primaryImgUrl,
+      type: 'product',
+      jsonLdId: 'zarmall-product-jsonld',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Product',
+            name: product.name,
+            sku: product.sku,
+            category: product.category,
+            material: product.material,
+            description: product.description,
+            image: allImageUrls.length > 0 ? allImageUrls : [primaryImgUrl],
+            brand: { '@type': 'Brand', name: 'ZARMALL' },
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'PKR',
+              price: product.price,
+              itemCondition: 'https://schema.org/NewCondition',
+              availability: product.inStock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+              url: productUrl,
+              shippingDetails: {
+                '@type': 'OfferShippingDetails',
+                shippingRate: {
+                  '@type': 'MonetaryAmount',
+                  value:
+                    product.price >= settings.freeDeliveryThreshold ? 0 : settings.deliveryFee,
+                  currency: 'PKR',
+                },
+                shippingDestination: {
+                  '@type': 'DefinedRegion',
+                  addressCountry: 'PK',
+                },
+              },
+              hasMerchantReturnPolicy: {
+                '@type': 'MerchantReturnPolicy',
+                applicableCountry: 'PK',
+                returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                merchantReturnDays: 7,
+                merchantReturnLink: `${SITE_URL}/#/policies/returns`,
+              },
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: product.category.charAt(0).toUpperCase() + product.category.slice(1),
+                item: `${SITE_URL}/#collection`,
+              },
+              { '@type': 'ListItem', position: 3, name: product.name, item: productUrl },
+            ],
+          },
+        ],
       },
     });
-
-    return () => {
-      document.title = prevTitle;
-      if (descEl && prevDesc) descEl.setAttribute('content', prevDesc);
-      document.getElementById(scriptId)?.remove();
-    };
-  }, [product]);
+  }, [product, gallery, settings.deliveryFee, settings.freeDeliveryThreshold]);
 
   const activeImage = gallery[activeIndex] || product.image;
 
@@ -555,10 +589,23 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   <dt className="text-[#62605b]">Care</dt>
                   <dd className="text-right font-medium text-[#2e2e2e]">{product.care}</dd>
                 </div>
-                <div className="flex justify-between gap-4 py-2.5 last:pb-0">
+                <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-[#62605b]">Delivery Fee</dt>
                   <dd className="text-right font-medium text-[#2e2e2e]">
                     {formatPKR(settings.deliveryFee)} (Free above {formatPKR(settings.freeDeliveryThreshold)})
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2.5 last:pb-0">
+                  <dt className="text-[#62605b]">Breakage &amp; Returns</dt>
+                  <dd className="text-right font-medium text-[#2e2e2e]">
+                    <div>Broken piece? Free replacement in your next order.</div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenPolicies('returns')}
+                      className="mt-0.5 cursor-pointer text-[11px] font-semibold text-[#345837] hover:underline"
+                    >
+                      Read Return &amp; Exchange Policy →
+                    </button>
                   </dd>
                 </div>
               </dl>

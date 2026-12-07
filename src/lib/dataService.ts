@@ -258,6 +258,34 @@ export async function seedProductsToFirebase(): Promise<number> {
   return SEED_PRODUCTS.length;
 }
 
+/** Updates ONLY name, subtitle & description of existing Firestore products that match SEED_PRODUCTS (never restores deleted products). */
+export async function syncSeoProductNamesToFirebase(): Promise<number> {
+  if (!isFirebaseConfigured || !db) return 0;
+  const firestore = db;
+  const existingSnap = await getDocs(collection(firestore, 'products'));
+  if (existingSnap.empty) {
+    return seedProductsToFirebase();
+  }
+  const seedMap = new Map(SEED_PRODUCTS.map((p) => [p.id, p]));
+  const batch = writeBatch(firestore);
+  let updated = 0;
+  existingSnap.docs.forEach((docSnap) => {
+    const seed = seedMap.get(docSnap.id);
+    if (seed) {
+      batch.update(doc(firestore, 'products', docSnap.id), {
+        name: seed.name,
+        subtitle: seed.subtitle,
+        description: seed.description,
+      });
+      updated++;
+    }
+  });
+  if (updated > 0) {
+    await batch.commit();
+  }
+  return updated;
+}
+
 // ==================== ORDERS ====================
 
 export interface PlaceOrderInput {
