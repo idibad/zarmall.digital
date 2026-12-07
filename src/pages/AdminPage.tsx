@@ -619,24 +619,46 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="mt-3 divide-y divide-[#dedcd6]/70">
                   {orders.slice(0, 5).map((ord) => {
                     const meta = ORDER_STATUS_META[ord.status];
+                    const thumbs = ord.items.slice(0, 3);
+                    const extraCount = ord.items.length - thumbs.length;
                     return (
                       <div
                         key={ord.id}
                         onClick={() => switchTab('orders')}
-                        className="flex cursor-pointer flex-wrap items-center justify-between gap-2 py-3 text-xs"
+                        className="flex cursor-pointer flex-wrap items-center justify-between gap-2.5 py-3 text-xs"
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-bold text-[#2e2e2e]">
-                              {ord.orderNumber}
-                            </span>
-                            <span className="text-[#dedcd6]">·</span>
-                            <span className="truncate font-medium text-[#2e2e2e]">
-                              {ord.customerName}
-                            </span>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex shrink-0 -space-x-2">
+                            {thumbs.map((item, i) =>
+                              item.image ? (
+                                <img
+                                  key={i}
+                                  src={item.image}
+                                  alt={item.name}
+                                  loading="lazy"
+                                  className="h-10 w-10 rounded-lg border-2 border-white bg-[#dedcd6] object-cover shadow-sm"
+                                />
+                              ) : null
+                            )}
+                            {extraCount > 0 && (
+                              <span className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white bg-[#efede7] text-[10px] font-bold text-[#2e2e2e]">
+                                +{extraCount}
+                              </span>
+                            )}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[#62605b]">
-                            {ord.city} · {formatDateShort(ord.createdAt)}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono font-bold text-[#2e2e2e]">
+                                {ord.orderNumber}
+                              </span>
+                              <span className="text-[#dedcd6]">·</span>
+                              <span className="truncate font-medium text-[#2e2e2e]">
+                                {ord.customerName}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-[#62605b]">
+                              {ord.city} · {formatDateShort(ord.createdAt)}
+                            </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">

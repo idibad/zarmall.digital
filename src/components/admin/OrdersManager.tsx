@@ -775,12 +775,45 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
                   </div>
                 </div>
 
-                <div className="space-y-0.5 rounded-xl bg-[#f6f4f0] px-3 py-2 text-xs text-[#4f4d48]">
+                <div
+                  onClick={() => openOrderPage(order)}
+                  className="cursor-pointer space-y-2 rounded-xl bg-[#f6f4f0] p-2.5 text-xs text-[#4f4d48]"
+                >
                   {order.items.map((item, i) => (
-                    <div key={i} className="truncate">
-                      <span className="font-semibold text-[#2e2e2e]">{item.quantity}×</span>{' '}
-                      {item.name}
-                      {item.colorName ? ` (${item.colorName})` : ''}
+                    <div key={i} className="flex items-center gap-2.5">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-10 w-10 shrink-0 rounded-lg border border-[#dedcd6]/80 bg-[#dedcd6] object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#dedcd6] text-[10px] font-semibold text-[#62605b]">
+                          {item.quantity}×
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium text-[#2e2e2e]">
+                          <span className="font-bold text-[#345837]">{item.quantity}×</span>{' '}
+                          {item.name}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#62605b]">
+                          {item.colorName && (
+                            <span className="inline-flex items-center gap-1">
+                              {item.colorHex && (
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
+                                  style={{ backgroundColor: item.colorHex }}
+                                />
+                              )}
+                              {item.colorName}
+                            </span>
+                          )}
+                          {item.colorName && <span>·</span>}
+                          <span>{formatPKR(item.price * item.quantity)}</span>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -893,12 +926,38 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
                         </div>
                       </td>
                       <td className="px-4 py-4 align-top">
-                        <div className="max-w-xs space-y-0.5 text-xs text-[#4f4d48]">
+                        <div className="max-w-xs space-y-2 text-xs text-[#4f4d48]">
                           {order.items.map((item, i) => (
-                            <div key={i} className="truncate">
-                              <span className="font-medium text-[#2e2e2e]">{item.quantity}×</span>{' '}
-                              {item.name}
-                              {item.colorName ? ` (${item.colorName})` : ''}
+                            <div key={i} className="flex items-center gap-2.5">
+                              {item.image ? (
+                                <img
+                                  src={item.image}
+                                  alt={item.name}
+                                  loading="lazy"
+                                  className="h-10 w-10 shrink-0 rounded-lg border border-[#dedcd6]/80 bg-[#dedcd6] object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#dedcd6] text-[10px] font-semibold text-[#62605b]">
+                                  {item.quantity}×
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate font-medium text-[#2e2e2e]">
+                                  <span className="font-bold text-[#345837]">{item.quantity}×</span>{' '}
+                                  {item.name}
+                                </div>
+                                {item.colorName && (
+                                  <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#62605b]">
+                                    {item.colorHex && (
+                                      <span
+                                        className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
+                                        style={{ backgroundColor: item.colorHex }}
+                                      />
+                                    )}
+                                    <span className="truncate">{item.colorName}</span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           ))}
                         </div>

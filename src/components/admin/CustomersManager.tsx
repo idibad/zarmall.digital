@@ -189,11 +189,25 @@ export const CustomersManager: React.FC<CustomersManagerProps> = ({ customers })
                         {meta.label}
                       </span>
                     </div>
-                    <p className="text-xs text-[#4f4d48]">
-                      {ord.items
-                        .map((i) => `${i.quantity}× ${i.name}${i.colorName ? ` (${i.colorName})` : ''}`)
-                        .join(', ')}
-                    </p>
+                    <div className="space-y-1.5 pt-1">
+                      {ord.items.map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-2.5 text-xs text-[#4f4d48]">
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              loading="lazy"
+                              className="h-9 w-9 shrink-0 rounded-lg border border-[#dedcd6]/80 bg-[#dedcd6] object-cover"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1 truncate">
+                            <span className="font-semibold text-[#345837]">{item.quantity}×</span>{' '}
+                            <span className="text-[#2e2e2e]">{item.name}</span>
+                            {item.colorName ? ` (${item.colorName})` : ''}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                     <div className="flex justify-between text-xs text-[#62605b]">
                       <span>{formatDateShort(ord.createdAt)}</span>
                       <span className="font-semibold text-[#2e2e2e]">{formatPKR(ord.total)}</span>
