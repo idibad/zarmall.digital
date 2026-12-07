@@ -182,10 +182,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     : 'border border-white/70 bg-white/55 text-[#2e2e2e]'
                 }`}
               >
-                {tab.shortLabel}{' '}
-                <span className={active ? 'text-[#9fe0a6]' : 'text-[#62605b]'}>
-                  ({counts[tab.id]})
-                </span>
+                {tab.shortLabel}
               </button>
             );
           })}
@@ -216,10 +213,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                       : 'border border-[#dedcd6] bg-[#efede7]/70 text-[#62605b] hover:border-[#2e2e2e]/40 hover:text-[#2e2e2e]'
                   }`}
                 >
-                  {tab.label}{' '}
-                  <span className={active ? 'text-[#9fe0a6]' : 'text-[#9a968d]'}>
-                    ({counts[tab.id]})
-                  </span>
+                  {tab.label}
                 </button>
               );
             })}
