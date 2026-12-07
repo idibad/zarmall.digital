@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Banknote,
-  Lock,
   MessageCircle,
   Package,
   Search,
@@ -22,7 +21,6 @@ interface StorefrontPageProps {
   bagCount: number;
   bagSubtotal: number;
   drawerOpen: boolean;
-  onOpenAdmin: () => void;
   onSelectProduct: (product: Product, color?: ColorVariant) => void;
   onQuickOrder: (product: Product, color?: ColorVariant) => void;
   onAddToBag: (product: Product, color?: ColorVariant) => void;
@@ -46,7 +44,6 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   bagCount,
   bagSubtotal,
   drawerOpen,
-  onOpenAdmin,
   onSelectProduct,
   onQuickOrder,
   onAddToBag,
@@ -385,15 +382,6 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             <a href="tel:+923418126442" className="transition hover:text-[#2e2e2e]">
               Call Us
             </a>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#dedcd6] bg-[#f6f4f0] px-3.5 py-1.5 text-[11px] text-[#62605b] transition hover:border-[#2e2e2e] hover:text-[#2e2e2e]"
-            >
-              <Lock className="h-3 w-3" />
-              Store Admin
-            </button>
           </div>
         </div>
         <div className="border-t border-[#dedcd6]/80 px-4 py-4 text-center text-[11px] text-[#62605b]">

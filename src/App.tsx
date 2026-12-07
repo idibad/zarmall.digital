@@ -130,11 +130,6 @@ export const App: React.FC = () => {
     }
   };
 
-  const navigateToAdmin = () => {
-    window.location.hash = '#/admin';
-    window.scrollTo({ top: 0 });
-  };
-
   const navigateToStore = () => {
     setSelectedInitialColor(undefined);
     window.location.hash = '#/';
@@ -197,7 +192,6 @@ export const App: React.FC = () => {
           bagCount={totalBagCount}
           bagSubtotal={bagSubtotal}
           drawerOpen={drawerOpen}
-          onOpenAdmin={navigateToAdmin}
           onSelectProduct={navigateToProduct}
           onQuickOrder={(p, c) => handleQuickOrder(p, c, 1)}
           onAddToBag={(p, c) => handleAddToBag(p, c, 1)}
