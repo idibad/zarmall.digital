@@ -39,10 +39,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-[22px] border border-[#dedcd6] bg-[#efede7]/70 transition-all duration-300 hover:border-[#cac6bc] hover:bg-[#efede7] hover:shadow-[0_24px_48px_-28px_rgba(46,46,46,0.22)] sm:rounded-[28px]">
-      {/* Large Editorial Image Frame */}
+      {/* Large Editorial Square Image Frame — Natural Proportions, Zero Stretch */}
       <div
         onClick={() => onInspect(product, selectedColor)}
-        className="relative aspect-[4/4.05] w-full cursor-pointer overflow-hidden bg-[#dedcd6]/60 sm:aspect-[4/4.3]"
+        className="relative aspect-square w-full cursor-pointer overflow-hidden bg-[#efede7]"
       >
         <img
           src={activeImage}
@@ -50,7 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="h-full w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
 
         {/* Subtle Top Badges */}

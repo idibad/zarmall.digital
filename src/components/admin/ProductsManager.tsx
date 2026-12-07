@@ -523,11 +523,11 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
                 Live Card Preview
               </div>
               <div className="overflow-hidden rounded-[20px] border border-[#dedcd6] bg-[#efede7]/70">
-                <div className="relative aspect-[4/4] bg-[#dedcd6]">
+                <div className="relative aspect-square bg-[#efede7]">
                   <img
                     src={editing.image || './images/products/438303754-1.jpg'}
                     alt="Preview"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                   {editing.badge && (
                     <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#f6f4f0]/95 px-2.5 py-1 text-[10px] font-semibold uppercase">
@@ -654,7 +654,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
             <img
               src={product.image}
               alt={product.name}
-              className="h-28 w-24 shrink-0 rounded-2xl object-cover bg-[#dedcd6]"
+              className="h-24 w-24 shrink-0 rounded-2xl bg-[#efede7] object-contain"
             />
 
             <div className="flex min-w-0 flex-1 flex-col justify-between">

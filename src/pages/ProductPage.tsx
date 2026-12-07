@@ -286,12 +286,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           {/* Left: Product Photo Gallery */}
           <div className="lg:col-span-6">
             <div className="lg:sticky lg:top-24">
-              <div className="relative aspect-[4/4.1] overflow-hidden rounded-[24px] border border-[#dedcd6] bg-[#efede7] sm:rounded-[32px]">
+              <div className="relative aspect-square overflow-hidden rounded-[24px] border border-[#dedcd6] bg-[#efede7] sm:rounded-[32px]">
                 <img
                   src={activeImage}
                   alt={`${product.name}${selectedColor ? ` in ${selectedColor.name}` : ''}`}
                   fetchPriority="high"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
 
                 {/* Top Badges */}
@@ -363,7 +363,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           : 'border-transparent opacity-65 hover:opacity-100'
                       }`}
                     >
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <img src={src} alt="" className="h-full w-full object-contain" />
                     </button>
                   ))}
                 </div>
