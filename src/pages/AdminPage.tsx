@@ -11,16 +11,18 @@ import {
   Settings,
   ShoppingBag,
   Store,
+  Tag,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { CustomerNoteRecord, Order, Product, StoreSettings } from '../types';
+import { Coupon, CustomerNoteRecord, Order, Product, StoreSettings } from '../types';
 import {
   AdminUser,
   deriveCustomers,
   signInAdmin,
   signOutAdmin,
   subscribeAdminAuth,
+  subscribeCoupons,
   subscribeCustomerNotes,
   subscribeOrders,
 } from '../lib/dataService';
@@ -31,6 +33,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { OrdersManager } from '../components/admin/OrdersManager';
 import { CustomersManager } from '../components/admin/CustomersManager';
 import { ProductsManager } from '../components/admin/ProductsManager';
+import { CouponsManager } from '../components/admin/CouponsManager';
 import { SettingsManager } from '../components/admin/SettingsManager';
 
 interface AdminPageProps {
@@ -39,7 +42,7 @@ interface AdminPageProps {
   onBackToStore: () => void;
 }
 
-type AdminTab = 'overview' | 'orders' | 'customers' | 'products' | 'settings';
+type AdminTab = 'overview' | 'orders' | 'coupons' | 'customers' | 'products' | 'settings';
 
 export const AdminPage: React.FC<AdminPageProps> = ({
   products,
@@ -58,6 +61,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   // Live Admin data
   const [orders, setOrders] = useState<Order[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [customerNotes, setCustomerNotes] = useState<Record<string, CustomerNoteRecord>>({});
 
   useEffect(() => {
@@ -70,9 +74,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   useEffect(() => {
     if (!user) return;
     const unsubOrders = subscribeOrders(setOrders);
+    const unsubCoupons = subscribeCoupons(setCoupons);
     const unsubNotes = subscribeCustomerNotes(setCustomerNotes);
     return () => {
       unsubOrders();
+      unsubCoupons();
       unsubNotes();
     };
   }, [user]);
@@ -244,6 +250,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       badge: metrics.pendingCount > 0 ? metrics.pendingCount : undefined,
     },
     {
+      id: 'coupons',
+      label: 'Coupons & Commissions',
+      shortLabel: 'Coupons',
+      icon: <Tag className="h-4 w-4" />,
+    },
+    {
       id: 'customers',
       label: 'Customers',
       shortLabel: 'CRM',
@@ -263,6 +275,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     },
   ];
 
+  // Clean 5-item bottom bar on mobile (Settings is right in the mobile top bar)
+  const MOBILE_BOTTOM_NAV = NAV_ITEMS.filter((i) => i.id !== 'settings');
+
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f6f4f0] text-[#2e2e2e] lg:flex">
       {/* Mobile Sticky Frosted-Glass Top Bar */}
@@ -275,6 +290,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => switchTab('settings')}
+            aria-label="Store settings"
+            className={`inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border ${
+              tab === 'settings'
+                ? 'border-[#345837] bg-[#345837] text-white'
+                : 'border-white/70 bg-white/60 text-[#2e2e2e]'
+            }`}
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={onBackToStore}
@@ -571,6 +598,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           )}
 
           {tab === 'orders' && <OrdersManager orders={orders} />}
+          {tab === 'coupons' && <CouponsManager coupons={coupons} orders={orders} />}
           {tab === 'customers' && <CustomersManager customers={customers} />}
           {tab === 'products' && <ProductsManager products={products} />}
           {tab === 'settings' && <SettingsManager settings={settings} />}
@@ -582,7 +610,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         aria-label="Admin navigation"
         className="glass-navbar fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 border-t border-white/60 border-b-0 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        {NAV_ITEMS.map((item) => {
+        {MOBILE_BOTTOM_NAV.map((item) => {
           const active = tab === item.id;
           return (
             <button

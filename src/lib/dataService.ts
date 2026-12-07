@@ -19,6 +19,7 @@ import {
 import { auth, db, isFirebaseConfigured } from './firebase';
 import {
   CartItem,
+  Coupon,
   CustomerNoteRecord,
   CustomerSummary,
   CustomerTag,
@@ -34,10 +35,44 @@ import { normalizePhone } from './format';
 const STORAGE_KEYS = {
   products: 'zarmall_products_v2',
   orders: 'zarmall_orders_v2',
+  coupons: 'zarmall_coupons_v1',
   customerNotes: 'zarmall_customer_notes_v1',
   settings: 'zarmall_settings_v2',
   demoAdmin: 'zarmall_demo_admin_v1',
 };
+
+export const SEED_COUPONS: Coupon[] = [
+  {
+    id: 'ZARMALL10',
+    code: 'ZARMALL10',
+    promoterName: 'Store Welcome Promo',
+    promoterPhone: '0341-8126442',
+    discountType: 'percent',
+    discountValue: 10,
+    minOrderAmount: 1500,
+    commissionType: 'percent',
+    commissionValue: 0,
+    active: true,
+    notes: '10% off storewide welcome code (no external commission).',
+    createdAt: '2026-11-01T09:00:00Z',
+    updatedAt: '2026-11-01T09:00:00Z',
+  },
+  {
+    id: 'AYESHA10',
+    code: 'AYESHA10',
+    promoterName: 'Ayesha Home Finds',
+    promoterPhone: '0321-8451920',
+    discountType: 'percent',
+    discountValue: 10,
+    minOrderAmount: 2000,
+    commissionType: 'percent',
+    commissionValue: 8,
+    active: true,
+    notes: 'Instagram partner code — 10% customer discount, 8% partner commission.',
+    createdAt: '2026-11-10T09:00:00Z',
+    updatedAt: '2026-11-10T09:00:00Z',
+  },
+];
 
 const listeners = new Set<() => void>();
 function emitLocalChange() {
@@ -65,6 +100,9 @@ function ensureLocalSeeded() {
   }
   if (!localStorage.getItem(STORAGE_KEYS.orders)) {
     localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(SEED_ORDERS));
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.coupons)) {
+    localStorage.setItem(STORAGE_KEYS.coupons, JSON.stringify(SEED_COUPONS));
   }
   if (!localStorage.getItem(STORAGE_KEYS.settings)) {
     localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(DEFAULT_STORE_SETTINGS));
@@ -168,8 +206,173 @@ export interface PlaceOrderInput {
   deliveryNote?: string;
   items: CartItem[];
   subtotal: number;
+  discountAmount?: number;
+  couponCode?: string;
+  promoterName?: string;
+  promoterPhone?: string;
+  commissionAmount?: number;
   deliveryFee: number;
   total: number;
+}
+
+export function calculateCouponAmounts(
+  coupon: Coupon,
+  subtotal: number
+): { discountAmount: number; commissionAmount: number } {
+  const rawDiscount =
+    coupon.discountType === 'percent'
+      ? Math.round((subtotal * coupon.discountValue) / 100)
+      : Math.round(coupon.discountValue);
+  const discountAmount = Math.max(0, Math.min(subtotal, rawDiscount));
+  const netAfterDiscount = Math.max(0, subtotal - discountAmount);
+
+  const rawCommission =
+    coupon.commissionType === 'percent'
+      ? Math.round((netAfterDiscount * coupon.commissionValue) / 100)
+      : Math.round(coupon.commissionValue);
+  const commissionAmount = Math.max(0, rawCommission);
+
+  return { discountAmount, commissionAmount };
+}
+
+export async function validateCouponCode(
+  rawCode: string,
+  subtotal: number
+): Promise<
+  | { valid: true; coupon: Coupon; discountAmount: number; commissionAmount: number }
+  | { valid: false; error: string }
+> {
+  const code = rawCode.trim().toUpperCase().replace(/\s+/g, '');
+  if (!code) {
+    return { valid: false, error: 'Please enter a coupon code.' };
+  }
+
+  let coupon: Coupon | null = null;
+  if (isFirebaseConfigured && db) {
+    const snap = await getDoc(doc(db, 'coupons', code));
+    if (snap.exists()) {
+      coupon = { id: snap.id, ...(snap.data() as Omit<Coupon, 'id'>) };
+    }
+  } else {
+    ensureLocalSeeded();
+    const list = readLocal<Coupon[]>(STORAGE_KEYS.coupons, SEED_COUPONS);
+    coupon = list.find((c) => c.code.toUpperCase() === code) ?? null;
+  }
+
+  if (!coupon) {
+    return { valid: false, error: `Coupon "${code}" was not found.` };
+  }
+  if (!coupon.active) {
+    return { valid: false, error: `Coupon "${code}" is currently inactive.` };
+  }
+  if (coupon.expiresAt) {
+    const endOfExpiryDay = new Date(`${coupon.expiresAt}T23:59:59`);
+    if (!Number.isNaN(endOfExpiryDay.getTime()) && Date.now() > endOfExpiryDay.getTime()) {
+      return { valid: false, error: `Coupon "${code}" has expired.` };
+    }
+  }
+  if (coupon.minOrderAmount && subtotal < coupon.minOrderAmount) {
+    return {
+      valid: false,
+      error: `Minimum order of Rs. ${coupon.minOrderAmount.toLocaleString('en-PK')} required for ${code}.`,
+    };
+  }
+
+  const { discountAmount, commissionAmount } = calculateCouponAmounts(coupon, subtotal);
+  return { valid: true, coupon, discountAmount, commissionAmount };
+}
+
+export function subscribeCoupons(onData: (coupons: Coupon[]) => void): () => void {
+  if (isFirebaseConfigured && db) {
+    const q = query(collection(db, 'coupons'), orderBy('createdAt', 'desc'));
+    return onSnapshot(
+      q,
+      (snap) => {
+        onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Coupon, 'id'>) })));
+      },
+      () => onData([])
+    );
+  }
+
+  ensureLocalSeeded();
+  const push = () => {
+    const list = readLocal<Coupon[]>(STORAGE_KEYS.coupons, SEED_COUPONS).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    onData(list);
+  };
+  push();
+  listeners.add(push);
+  return () => listeners.delete(push);
+}
+
+export async function saveCoupon(coupon: Coupon): Promise<void> {
+  const normalizedCode = coupon.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (!normalizedCode) throw new Error('Coupon code must contain letters or numbers.');
+
+  const cleanCoupon: Coupon = stripUndefined({
+    ...coupon,
+    id: normalizedCode,
+    code: normalizedCode,
+    promoterName: coupon.promoterName.trim() || 'Store Promo',
+    promoterPhone: coupon.promoterPhone?.trim() || undefined,
+    notes: coupon.notes?.trim() || undefined,
+    expiresAt: coupon.expiresAt?.trim() || undefined,
+    updatedAt: new Date().toISOString(),
+  });
+
+  if (isFirebaseConfigured && db) {
+    await setDoc(doc(db, 'coupons', cleanCoupon.id), cleanCoupon, { merge: true });
+    return;
+  }
+
+  ensureLocalSeeded();
+  const list = readLocal<Coupon[]>(STORAGE_KEYS.coupons, SEED_COUPONS);
+  const idx = list.findIndex((c) => c.id === cleanCoupon.id);
+  if (idx >= 0) {
+    list[idx] = cleanCoupon;
+  } else {
+    list.unshift(cleanCoupon);
+  }
+  writeLocal(STORAGE_KEYS.coupons, list);
+}
+
+export async function deleteCoupon(codeId: string): Promise<void> {
+  if (isFirebaseConfigured && db) {
+    await deleteDoc(doc(db, 'coupons', codeId));
+    return;
+  }
+  ensureLocalSeeded();
+  const list = readLocal<Coupon[]>(STORAGE_KEYS.coupons, SEED_COUPONS).filter(
+    (c) => c.id !== codeId
+  );
+  writeLocal(STORAGE_KEYS.coupons, list);
+}
+
+export async function markOrdersCommissionPaid(
+  orderIds: string[],
+  paid: boolean
+): Promise<void> {
+  if (orderIds.length === 0) return;
+  const now = new Date().toISOString();
+
+  if (isFirebaseConfigured && db) {
+    for (let i = 0; i < orderIds.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const id of orderIds.slice(i, i + 400)) {
+        batch.update(doc(db, 'orders', id), { commissionPaid: paid, updatedAt: now });
+      }
+      await batch.commit();
+    }
+    return;
+  }
+
+  ensureLocalSeeded();
+  const setIds = new Set(orderIds);
+  const all = readLocal<Order[]>(STORAGE_KEYS.orders, SEED_ORDERS).map((o) =>
+    setIds.has(o.id) ? { ...o, commissionPaid: paid, updatedAt: now } : o
+  );
+  writeLocal(STORAGE_KEYS.orders, all);
 }
 
 export async function createOrder(input: PlaceOrderInput): Promise<Order> {
@@ -200,6 +403,15 @@ export async function createOrder(input: PlaceOrderInput): Promise<Order> {
     deliveryNote: input.deliveryNote?.trim() || '',
     items: sanitizedItems,
     subtotal: input.subtotal,
+    ...(input.discountAmount && input.discountAmount > 0
+      ? { discountAmount: input.discountAmount }
+      : {}),
+    ...(input.couponCode ? { couponCode: input.couponCode } : {}),
+    ...(input.promoterName ? { promoterName: input.promoterName } : {}),
+    ...(input.promoterPhone ? { promoterPhone: input.promoterPhone } : {}),
+    ...(input.commissionAmount && input.commissionAmount > 0
+      ? { commissionAmount: input.commissionAmount, commissionPaid: false }
+      : {}),
     deliveryFee: input.deliveryFee,
     total: input.total,
     paymentMethod: 'COD',
@@ -269,7 +481,9 @@ export function subscribeOrders(onData: (orders: Order[]) => void): () => void {
 
 export async function updateOrder(
   orderId: string,
-  updates: Partial<Pick<Order, 'status' | 'adminNotes' | 'courierName' | 'trackingNumber'>>,
+  updates: Partial<
+    Pick<Order, 'status' | 'adminNotes' | 'courierName' | 'trackingNumber' | 'commissionPaid'>
+  >,
   orderNumber?: string
 ): Promise<void> {
   const payload = stripUndefined({

@@ -198,6 +198,10 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
       'City',
       'Address',
       'Items',
+      'Coupon Code',
+      'Discount (PKR)',
+      'Promoter',
+      'Commission (PKR)',
       'Subtotal (PKR)',
       'Delivery (PKR)',
       'COD Total (PKR)',
@@ -216,6 +220,10 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
       o.items
         .map((i) => `${i.name}${i.colorName ? ` (${i.colorName})` : ''} x${i.quantity}`)
         .join(' | '),
+      o.couponCode ?? '',
+      o.discountAmount ?? 0,
+      o.promoterName ?? '',
+      o.commissionAmount ?? 0,
       o.subtotal,
       o.deliveryFee,
       o.total,
@@ -338,6 +346,12 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
                   <span>Subtotal</span>
                   <span>{formatPKR(selectedOrder.subtotal)}</span>
                 </div>
+                {selectedOrder.couponCode && selectedOrder.discountAmount ? (
+                  <div className="flex justify-between font-medium text-[#3a8241]">
+                    <span>Coupon ({selectedOrder.couponCode})</span>
+                    <span>−{formatPKR(selectedOrder.discountAmount)}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between text-[#62605b]">
                   <span>Delivery</span>
                   <span>
@@ -352,6 +366,47 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
                 </div>
               </div>
             </section>
+
+            {selectedOrder.couponCode && (
+              <section className="rounded-[22px] border border-[#345837]/25 bg-[#e8f2ea]/55 p-4 sm:rounded-[24px] sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-semibold tracking-[0.12em] text-[#345837] uppercase">
+                      Coupon &amp; Partner Commission
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-[#2e2e2e]">
+                      Code <span className="font-mono">{selectedOrder.couponCode}</span>
+                      {selectedOrder.promoterName ? ` · ${selectedOrder.promoterName}` : ''}
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#49574b]">
+                      Customer saved {formatPKR(selectedOrder.discountAmount ?? 0)} · Partner
+                      commission: <strong>{formatPKR(selectedOrder.commissionAmount ?? 0)}</strong>
+                    </div>
+                  </div>
+                  {(selectedOrder.commissionAmount ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const nextPaid = !selectedOrder.commissionPaid;
+                        await updateOrder(
+                          selectedOrder.id,
+                          { commissionPaid: nextPaid },
+                          selectedOrder.orderNumber
+                        );
+                        setSelectedOrder({ ...selectedOrder, commissionPaid: nextPaid });
+                      }}
+                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                        selectedOrder.commissionPaid
+                          ? 'bg-[#345837] text-white'
+                          : 'border border-[#345837]/40 bg-white text-[#345837]'
+                      }`}
+                    >
+                      {selectedOrder.commissionPaid ? 'Commission Paid ✓' : 'Mark Commission Paid'}
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
 
             <section className="rounded-[22px] border border-[#dedcd6] bg-white p-4 sm:rounded-[24px] sm:p-6">
               <h2 className="font-editorial text-2xl font-medium text-[#2e2e2e]">
@@ -851,6 +906,12 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders }) => {
                       <td className="px-4 py-4 align-top">
                         <div className="font-semibold text-[#2e2e2e]">{formatPKR(order.total)}</div>
                         <div className="text-[11px] text-[#3a8241]">Cash on Delivery</div>
+                        {order.couponCode && (
+                          <div className="mt-1 inline-block rounded bg-[#e8f2ea] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#345837]">
+                            {order.couponCode}
+                            {order.commissionAmount ? ` · +${formatPKR(order.commissionAmount)}` : ''}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-4 align-top">
                         <select

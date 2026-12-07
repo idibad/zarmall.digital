@@ -97,7 +97,13 @@ function renderSingleSlip(order: Order, index: number, totalCount: number): stri
       </table>
 
       <div class="slip-footer">
-        <span>Shipper: ZARMALL · Handle With Care — Double Bubble-Wrapped</span>
+        <span>Shipper: ZARMALL · Handle With Care${
+          order.couponCode && order.discountAmount
+            ? ` · Coupon ${escapeHtml(order.couponCode)} (−${escapeHtml(
+                formatPKR(order.discountAmount)
+              )})`
+            : ' — Double Bubble-Wrapped'
+        }</span>
         <span><strong>COD Payable: ${escapeHtml(formatPKR(order.total))}</strong></span>
       </div>
     </section>

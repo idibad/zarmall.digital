@@ -183,6 +183,9 @@ export function buildWhatsAppOrderLink(order: Order, settings: StoreSettings): s
     `*Items:*`,
     itemsText,
     ``,
+    ...(order.couponCode && order.discountAmount
+      ? [`*Coupon (${order.couponCode}):* −${formatPKR(order.discountAmount)}`]
+      : []),
     `*Total Payable (COD):* ${formatPKR(order.total)}`,
     ``,
     `Please confirm my order.`,

@@ -50,6 +50,25 @@ export type OrderStatus =
   | 'cancelled'
   | 'returned';
 
+export type DiscountValueType = 'percent' | 'fixed';
+
+export interface Coupon {
+  id: string; // Uppercase coupon code (also Firestore doc ID)
+  code: string;
+  promoterName: string; // Influencer / partner / user name
+  promoterPhone?: string; // WhatsApp / payout number
+  discountType: DiscountValueType;
+  discountValue: number; // % (1-90) or flat PKR
+  minOrderAmount?: number; // Optional min subtotal in PKR
+  commissionType: DiscountValueType;
+  commissionValue: number; // % of discounted subtotal or flat PKR per order
+  active: boolean;
+  expiresAt?: string; // Optional YYYY-MM-DD
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string; // e.g., ZRM-2026-1001
@@ -61,6 +80,12 @@ export interface Order {
   deliveryNote?: string;
   items: CartItem[];
   subtotal: number;
+  discountAmount?: number; // Customer coupon discount (PKR)
+  couponCode?: string;
+  promoterName?: string;
+  promoterPhone?: string;
+  commissionAmount?: number; // Commission earned by promoter (PKR)
+  commissionPaid?: boolean;
   deliveryFee: number;
   total: number;
   paymentMethod: 'COD';

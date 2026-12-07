@@ -18,6 +18,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Coupon codes:
+    // - Customers can ONLY validate an exact coupon code they enter (get), never list/scrape all codes
+    // - ONLY authenticated admin can list, create, update, or delete coupons
+    match /coupons/{code} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
     // Full COD Orders (contains customer phone & street address):
     // - Public can ONLY create a valid new pending COD order
     // - ONLY authenticated admin can read, list, update, or delete orders

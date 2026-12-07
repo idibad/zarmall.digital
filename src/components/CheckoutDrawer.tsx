@@ -9,17 +9,22 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
-import { CartItem, Order, StoreSettings } from '../types';
+import { CartItem, Coupon, Order, StoreSettings } from '../types';
 import {
   buildWhatsAppOrderLink,
   formatPKR,
   isValidPakistanPhone,
   PAKISTAN_CITIES,
 } from '../lib/format';
-import { createOrder } from '../lib/dataService';
+import {
+  calculateCouponAmounts,
+  createOrder,
+  validateCouponCode,
+} from '../lib/dataService';
 
 interface CheckoutDrawerProps {
   open: boolean;
@@ -56,10 +61,17 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [copiedId, setCopiedId] = useState(false);
 
+  // Coupon state
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+
   useEffect(() => {
     if (open) {
       setStep(initialMode);
       setError('');
+      setCouponError('');
       setConfirmedOrder(null);
       setCopiedId(false);
     }
@@ -77,10 +89,49 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
   if (!open) return null;
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const qualifiesFreeDelivery = subtotal >= settings.freeDeliveryThreshold;
+
+  // Live coupon math (auto-respects minOrderAmount if user edits quantity in checkout)
+  const couponMeetsMin =
+    !appliedCoupon?.minOrderAmount || subtotal >= appliedCoupon.minOrderAmount;
+  const activeCoupon = appliedCoupon && couponMeetsMin ? appliedCoupon : null;
+  const { discountAmount, commissionAmount } = activeCoupon
+    ? calculateCouponAmounts(activeCoupon, subtotal)
+    : { discountAmount: 0, commissionAmount: 0 };
+
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const qualifiesFreeDelivery = discountedSubtotal >= settings.freeDeliveryThreshold;
   const deliveryFee = items.length === 0 || qualifiesFreeDelivery ? 0 : settings.deliveryFee;
-  const total = subtotal + deliveryFee;
-  const remainingForFree = Math.max(0, settings.freeDeliveryThreshold - subtotal);
+  const total = discountedSubtotal + deliveryFee;
+  const remainingForFree = Math.max(0, settings.freeDeliveryThreshold - discountedSubtotal);
+
+  const handleApplyCoupon = async () => {
+    setCouponError('');
+    if (!couponInput.trim()) {
+      setCouponError('Enter a coupon code first.');
+      return;
+    }
+    setCheckingCoupon(true);
+    try {
+      const res = await validateCouponCode(couponInput, subtotal);
+      if (!res.valid) {
+        setAppliedCoupon(null);
+        setCouponError(res.error);
+      } else {
+        setAppliedCoupon(res.coupon);
+        setCouponInput(res.coupon.code);
+      }
+    } catch {
+      setCouponError('Could not verify coupon right now. Please try again.');
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+  };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,10 +169,17 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
         deliveryNote,
         items,
         subtotal,
+        discountAmount: discountAmount > 0 ? discountAmount : undefined,
+        couponCode: activeCoupon?.code,
+        promoterName: activeCoupon?.promoterName,
+        promoterPhone: activeCoupon?.promoterPhone,
+        commissionAmount: commissionAmount > 0 ? commissionAmount : undefined,
         deliveryFee,
         total,
       });
       setConfirmedOrder(order);
+      setAppliedCoupon(null);
+      setCouponInput('');
       setStep('success');
       onOrderPlaced(order, isQuickOrder);
     } catch (err) {
@@ -360,11 +418,83 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                   ))}
                 </div>
 
-                <div className="mt-4 space-y-1.5 border-t border-[#dedcd6] pt-3 text-xs">
+                {/* Coupon Code Box */}
+                <div className="mt-4 border-t border-[#dedcd6] pt-3.5">
+                  {activeCoupon ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#3a8241]/35 bg-[#e8f2ea] px-3.5 py-2.5 text-xs">
+                      <div className="flex items-center gap-2 text-[#345837]">
+                        <Tag className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          <strong className="font-mono">{activeCoupon.code}</strong> applied · You
+                          save <strong>{formatPKR(discountAmount)}</strong>
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="cursor-pointer rounded-full p-1 text-[#345837] hover:bg-[#345837]/10"
+                        aria-label="Remove coupon"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Tag className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#62605b]" />
+                          <input
+                            type="text"
+                            value={couponInput}
+                            onChange={(e) => {
+                              setCouponInput(e.target.value.toUpperCase());
+                              setCouponError('');
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleApplyCoupon();
+                              }
+                            }}
+                            placeholder="Coupon / Promo Code"
+                            className="w-full rounded-xl border border-[#dedcd6] bg-white py-2 pr-3 pl-9 font-mono text-base uppercase text-[#2e2e2e] outline-none focus:border-[#345837] sm:text-xs"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={checkingCoupon}
+                          onClick={handleApplyCoupon}
+                          className="shrink-0 cursor-pointer rounded-xl bg-[#2e2e2e] px-4 py-2 text-xs font-semibold text-[#f6f4f0] transition hover:bg-[#345837] disabled:opacity-50"
+                        >
+                          {checkingCoupon ? '...' : 'Apply'}
+                        </button>
+                      </div>
+                      {appliedCoupon && !couponMeetsMin && (
+                        <p className="mt-1.5 text-[11px] font-medium text-[#876424]">
+                          Add {formatPKR((appliedCoupon.minOrderAmount ?? 0) - subtotal)} more to
+                          keep {appliedCoupon.code} active.
+                        </p>
+                      )}
+                      {couponError && (
+                        <p className="mt-1.5 text-[11px] font-medium text-[#8a322d]">
+                          {couponError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-3.5 space-y-1.5 border-t border-[#dedcd6] pt-3 text-xs">
                   <div className="flex justify-between text-[#62605b]">
                     <span>Subtotal</span>
                     <span>{formatPKR(subtotal)}</span>
                   </div>
+                  {discountAmount > 0 && activeCoupon && (
+                    <div className="flex justify-between font-medium text-[#3a8241]">
+                      <span>Coupon ({activeCoupon.code})</span>
+                      <span>−{formatPKR(discountAmount)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-[#62605b]">
                     <span>Delivery</span>
                     <span className={deliveryFee === 0 ? 'font-semibold text-[#3a8241]' : ''}>
@@ -554,6 +684,12 @@ export const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                   ))}
                 </div>
                 <div className="mt-3 space-y-1 border-t border-[#dedcd6] pt-3">
+                  {confirmedOrder.couponCode && confirmedOrder.discountAmount ? (
+                    <div className="flex justify-between font-medium text-[#3a8241]">
+                      <span>Coupon ({confirmedOrder.couponCode})</span>
+                      <span>−{formatPKR(confirmedOrder.discountAmount)}</span>
+                    </div>
+                  ) : null}
                   <div className="flex justify-between text-[#62605b]">
                     <span>Deliver to</span>
                     <span className="text-right font-medium text-[#2e2e2e]">
