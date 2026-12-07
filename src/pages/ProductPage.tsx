@@ -14,6 +14,9 @@ import {
   ShoppingBag,
   Sparkles,
   Truck,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { ColorVariant, Product, StoreSettings } from '../types';
 import { PolicySection } from './PoliciesPage';
@@ -58,6 +61,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [deepZoom, setDeepZoom] = useState(false);
+  const [panOrigin, setPanOrigin] = useState({ x: 50, y: 50 });
 
   const gallery = useMemo(() => {
     const urls = [
@@ -77,7 +83,35 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setQuantity(1);
     setJustAdded(false);
     setCopiedLink(false);
+    setZoomOpen(false);
+    setDeepZoom(false);
   }, [product.id, initialColor, gallery]);
+
+  // Keyboard navigation & scroll lock for fullscreen zoom viewer
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setZoomOpen(false);
+        setDeepZoom(false);
+      } else if (e.key === 'ArrowRight' && gallery.length > 1) {
+        setDeepZoom(false);
+        setActiveIndex((prev) => (prev + 1) % gallery.length);
+      } else if (e.key === 'ArrowLeft' && gallery.length > 1) {
+        setDeepZoom(false);
+        setActiveIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [zoomOpen, gallery.length]);
 
   // Dynamic per-product SEO meta tags (title, description, OG, Twitter) + Product & Breadcrumb JSON-LD
   useEffect(() => {
@@ -178,11 +212,27 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   };
 
   const handlePrevPhoto = () => {
+    setDeepZoom(false);
     setActiveIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
   };
 
   const handleNextPhoto = () => {
+    setDeepZoom(false);
     setActiveIndex((prev) => (prev + 1) % gallery.length);
+  };
+
+  const openZoomViewer = () => {
+    setDeepZoom(false);
+    setPanOrigin({ x: 50, y: 50 });
+    setZoomOpen(true);
+  };
+
+  const handleZoomMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!deepZoom) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setPanOrigin({ x, y });
   };
 
   const handleAdd = () => {
@@ -319,12 +369,15 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           {/* Left: Product Photo Gallery */}
           <div className="lg:col-span-6">
             <div className="lg:sticky lg:top-24">
-              <div className="relative aspect-[4/4.1] overflow-hidden rounded-[24px] border border-[#dedcd6] bg-[#efede7] sm:rounded-[32px]">
+              <div
+                onClick={openZoomViewer}
+                className="group relative aspect-[4/4.1] cursor-zoom-in overflow-hidden rounded-[24px] border border-[#dedcd6] bg-[#efede7] sm:rounded-[32px]"
+              >
                 <img
                   src={activeImage}
                   alt={`${product.name}${selectedColor ? ` in ${selectedColor.name}` : ''}`}
                   fetchPriority="high"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                 />
 
                 {/* Top Badges */}
@@ -350,12 +403,29 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   )}
                 </div>
 
+                {/* Click to Zoom Hint Pill */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openZoomViewer();
+                  }}
+                  aria-label="Zoom product photo"
+                  className="absolute right-3.5 bottom-3.5 inline-flex cursor-zoom-in items-center gap-1.5 rounded-full bg-[#2e2e2e]/75 px-3 py-1.5 text-[11px] font-medium text-[#f6f4f0] shadow-sm backdrop-blur-sm transition hover:bg-[#2e2e2e] sm:right-5 sm:bottom-5"
+                >
+                  <ZoomIn className="h-3.5 w-3.5 text-[#9fe0a6]" />
+                  <span>Tap to zoom</span>
+                </button>
+
                 {/* Prev / Next Gallery Arrows */}
                 {gallery.length > 1 && (
                   <>
                     <button
                       type="button"
-                      onClick={handlePrevPhoto}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrevPhoto();
+                      }}
                       aria-label="Previous photo"
                       className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#f6f4f0]/90 text-[#2e2e2e] shadow-sm backdrop-blur-sm transition hover:bg-white"
                     >
@@ -363,7 +433,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={handleNextPhoto}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleNextPhoto();
+                      }}
                       aria-label="Next photo"
                       className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#f6f4f0]/90 text-[#2e2e2e] shadow-sm backdrop-blur-sm transition hover:bg-white"
                     >
@@ -806,6 +879,150 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </button>
         </div>
       </div>
+      {/* Fullscreen Click-to-Zoom Lightbox */}
+      {zoomOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Zoomed product photo"
+          onClick={() => {
+            setZoomOpen(false);
+            setDeepZoom(false);
+          }}
+          className="fixed inset-0 z-50 flex flex-col bg-[#1a1a19]/95 text-[#f6f4f0] backdrop-blur-md"
+        >
+          {/* Top Controls */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              {gallery.length > 1 && (
+                <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-medium">
+                  {activeIndex + 1} / {gallery.length}
+                </span>
+              )}
+              <span className="truncate text-xs text-[#dedcd6]/80">{product.name}</span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDeepZoom((z) => !z)}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
+              >
+                {deepZoom ? (
+                  <>
+                    <ZoomOut className="h-4 w-4 text-[#9fe0a6]" />
+                    <span>1× Fit</span>
+                  </>
+                ) : (
+                  <>
+                    <ZoomIn className="h-4 w-4 text-[#9fe0a6]" />
+                    <span>2× Zoom</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setZoomOpen(false);
+                  setDeepZoom(false);
+                }}
+                aria-label="Close zoom viewer"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Center Zoomable Stage */}
+          <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-2 sm:px-14">
+            {gallery.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePrevPhoto();
+                  }}
+                  aria-label="Previous photo"
+                  className="absolute top-1/2 left-3 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 sm:left-5"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNextPhoto();
+                  }}
+                  aria-label="Next photo"
+                  className="absolute top-1/2 right-3 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 sm:right-5"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!deepZoom) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                  const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                  setPanOrigin({ x, y });
+                }
+                setDeepZoom((z) => !z);
+              }}
+              onMouseMove={handleZoomMouseMove}
+              className={`relative max-h-[76vh] max-w-full overflow-hidden rounded-2xl ${
+                deepZoom ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              }`}
+            >
+              <img
+                src={activeImage}
+                alt={`${product.name}${selectedColor ? ` in ${selectedColor.name}` : ''}`}
+                style={{
+                  transformOrigin: `${panOrigin.x}% ${panOrigin.y}%`,
+                  transform: deepZoom ? 'scale(2.1)' : 'scale(1)',
+                }}
+                className="max-h-[76vh] w-auto max-w-[92vw] rounded-2xl object-contain transition-transform duration-200 ease-out select-none"
+              />
+            </div>
+          </div>
+
+          {/* Bottom Thumbnails Strip */}
+          {gallery.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="no-scrollbar flex items-center justify-center gap-2 overflow-x-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            >
+              {gallery.map((src, idx) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => {
+                    setDeepZoom(false);
+                    setActiveIndex(idx);
+                  }}
+                  aria-label={`Zoom image ${idx + 1}`}
+                  className={`h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition sm:h-14 sm:w-14 ${
+                    idx === activeIndex
+                      ? 'border-[#40ad4b] opacity-100'
+                      : 'border-transparent opacity-50 hover:opacity-90'
+                  }`}
+                >
+                  <img src={src} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
