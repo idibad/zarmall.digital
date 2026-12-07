@@ -39,10 +39,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-[22px] border border-[#dedcd6] bg-[#efede7]/70 transition-all duration-300 hover:border-[#cac6bc] hover:bg-[#efede7] hover:shadow-[0_24px_48px_-28px_rgba(46,46,46,0.22)] sm:rounded-[28px]">
-      {/* Large Editorial Image Frame */}
+      {/* Large Editorial Image Frame (Proportioned to Fit Comfortably Within Desktop Viewports) */}
       <div
         onClick={() => onInspect(product, selectedColor)}
-        className="relative aspect-[4/4.05] w-full cursor-pointer overflow-hidden bg-[#dedcd6]/60 sm:aspect-[4/4.3]"
+        className="relative aspect-[4/3.7] w-full cursor-pointer overflow-hidden bg-[#dedcd6]/60 md:aspect-[16/11] md:max-h-[380px]"
       >
         <img
           src={activeImage}
@@ -91,8 +91,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
       </div>
 
-      {/* Generous Card Content (Mobile-First Ergonomics) */}
-      <div className="flex flex-1 flex-col justify-between p-4 sm:p-7">
+      {/* Balanced Card Content (Fits Cleanly Inside Desktop Viewport) */}
+      <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
         <div>
           <div className="flex items-start justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
@@ -101,14 +101,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </p>
               <h3
                 onClick={() => onInspect(product, selectedColor)}
-                className="mt-1 cursor-pointer font-editorial text-[23px] leading-[1.15] font-medium text-[#2e2e2e] transition-colors group-hover:text-[#345837] sm:mt-1.5 sm:text-[28px]"
+                className="mt-1 cursor-pointer font-editorial text-[22px] leading-[1.15] font-medium text-[#2e2e2e] transition-colors group-hover:text-[#345837] sm:text-[24px]"
               >
                 {product.name}
               </h3>
             </div>
 
             <div className="shrink-0 text-right">
-              <div className="text-[17px] font-semibold tracking-tight text-[#2e2e2e] sm:text-xl">
+              <div className="text-[17px] font-semibold tracking-tight text-[#2e2e2e] sm:text-lg">
                 {formatPKR(product.price)}
               </div>
               {product.compareAtPrice && product.compareAtPrice > product.price && (
@@ -119,13 +119,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           </div>
 
-          <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-[#62605b] sm:mt-3 sm:text-sm">
+          <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#62605b]">
             {product.description}
           </p>
 
           {/* Color Variants Selector (Color Variants Only — Large Touch Targets on Mobile) */}
           {product.colors.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#dedcd6] pt-3.5 sm:mt-5 sm:pt-4">
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#dedcd6] pt-3">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-medium tracking-[0.12em] text-[#62605b] uppercase">
                   Glaze:
@@ -167,12 +167,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Frictionless Single-Row Mobile & Desktop COD Actions */}
-        <div className="mt-5 flex items-center gap-2 sm:mt-6 sm:gap-2.5">
+        <div className="mt-4 flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             disabled={!product.inStock}
             onClick={() => onQuickOrder(product, selectedColor)}
-            className="flex min-h-[46px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#345837] px-4 py-3 text-[13px] font-medium text-[#f6f4f0] transition-all hover:bg-[#2a472c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:py-3.5 sm:text-sm"
+            className="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#345837] px-4 py-2.5 text-[13px] font-medium text-[#f6f4f0] transition-all hover:bg-[#2a472c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:text-sm"
           >
             <Sparkles className="h-4 w-4 shrink-0 text-[#9fe0a6]" />
             <span>Order Now · COD</span>
@@ -183,7 +183,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             disabled={!product.inStock}
             onClick={handleAdd}
             aria-label="Add to bag"
-            className={`flex min-h-[46px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-3 text-[13px] font-medium transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:py-3.5 sm:text-sm ${
+            className={`flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-[13px] font-medium transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:text-sm ${
               justAdded
                 ? 'border-[#3a8241] bg-[#3a8241]/10 text-[#345837]'
                 : 'border-[#2e2e2e]/20 bg-transparent text-[#2e2e2e] hover:border-[#2e2e2e] hover:bg-[#2e2e2e] hover:text-[#f6f4f0]'
