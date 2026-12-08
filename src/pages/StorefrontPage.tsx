@@ -56,6 +56,12 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [visibleCount, setVisibleCount] = useState(24);
+
+  const handleSelectCategory = (next: CategoryFilter) => {
+    setCategory(next);
+    setVisibleCount(24);
+  };
 
   const counts = useMemo(
     () => ({
@@ -86,14 +92,29 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
     });
 
     if (sortBy === 'price-asc') {
-      list = [...list].sort((a, b) => a.price - b.price);
+      list = [...list].sort(
+        (a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price
+      );
     } else if (sortBy === 'price-desc') {
-      list = [...list].sort((a, b) => b.price - a.price);
+      list = [...list].sort(
+        (a, b) => Number(b.inStock) - Number(a.inStock) || b.price - a.price
+      );
     } else {
-      list = [...list].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+      list = [...list].sort(
+        (a, b) =>
+          Number(b.inStock) - Number(a.inStock) ||
+          Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+      );
     }
     return list;
   }, [products, category, searchQuery, sortBy]);
+
+  const displayedProducts = useMemo(() => {
+    if (searchQuery.trim()) return filteredProducts;
+    return filteredProducts.slice(0, visibleCount);
+  }, [filteredProducts, searchQuery, visibleCount]);
+
+  const remainingCount = filteredProducts.length - displayedProducts.length;
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f6f4f0] text-[#2e2e2e]">
@@ -112,7 +133,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             href="#collection"
             onClick={(e) => {
               e.preventDefault();
-              setCategory('all');
+              handleSelectCategory('all');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="shrink-0"
@@ -127,7 +148,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setCategory(tab.id)}
+                onClick={() => handleSelectCategory(tab.id)}
                 className={`cursor-pointer text-xs font-medium tracking-[0.14em] uppercase transition ${
                   category === tab.id
                     ? 'text-[#345837] underline decoration-[#40ad4b] decoration-2 underline-offset-8'
@@ -175,7 +196,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setCategory(tab.id)}
+                onClick={() => handleSelectCategory(tab.id)}
                 className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   active
                     ? 'bg-[#345837] text-[#f6f4f0] shadow-sm'
@@ -206,7 +227,7 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setCategory(tab.id)}
+                  onClick={() => handleSelectCategory(tab.id)}
                   className={`cursor-pointer rounded-full px-4 py-2 text-xs font-medium transition ${
                     active
                       ? 'bg-[#2e2e2e] text-[#f6f4f0]'
@@ -299,18 +320,35 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             </button>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-5 sm:mt-6 sm:gap-8 md:grid-cols-2 lg:gap-10">
-            {filteredProducts.map((product, idx) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                priority={idx < 2}
-                onQuickOrder={onQuickOrder}
-                onAddToBag={onAddToBag}
-                onInspect={onSelectProduct}
-              />
-            ))}
-          </div>
+          <>
+            <div className="mt-4 grid grid-cols-1 gap-5 sm:mt-6 sm:gap-8 md:grid-cols-2 lg:gap-10">
+              {displayedProducts.map((product, idx) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  priority={idx < 2}
+                  onQuickOrder={onQuickOrder}
+                  onAddToBag={onAddToBag}
+                  onInspect={onSelectProduct}
+                />
+              ))}
+            </div>
+
+            {remainingCount > 0 && (
+              <div className="mt-10 flex flex-col items-center gap-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + 24)}
+                  className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-full bg-[#345837] px-8 py-3 text-xs font-semibold tracking-[0.06em] text-[#f6f4f0] uppercase shadow-sm transition hover:bg-[#2a472c]"
+                >
+                  Load More Pieces ({remainingCount} remaining)
+                </button>
+                <span className="text-[11px] text-[#62605b]">
+                  Showing {displayedProducts.length} of {filteredProducts.length} pieces
+                </span>
+              </div>
+            )}
+          </>
         )}
 
         {/* Calm Editorial Craft & COD Promise Band */}

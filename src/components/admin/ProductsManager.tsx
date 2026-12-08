@@ -18,6 +18,7 @@ import {
   seedProductsToFirebase,
   syncSeoProductNamesToFirebase,
 } from '../../lib/dataService';
+import { SEED_PRODUCTS } from '../../data/seedProducts';
 import { isFirebaseConfigured } from '../../lib/firebase';
 
 interface ProductsManagerProps {
@@ -639,7 +640,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({ products }) =>
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#dedcd6] bg-white px-4 py-2.5 text-xs font-medium text-[#2e2e2e] hover:border-[#345837]"
               >
                 <CloudUpload className="h-3.5 w-3.5 text-[#345837]" />
-                {seeding ? 'Syncing...' : 'Sync All Seed'}
+                {seeding ? 'Syncing...' : `Sync All ${SEED_PRODUCTS.length} Products`}
               </button>
             </>
           )}

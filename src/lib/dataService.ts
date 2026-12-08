@@ -42,7 +42,7 @@ import { SEED_ORDERS } from '../data/seedOrders';
 import { normalizePhone } from './format';
 
 const STORAGE_KEYS = {
-  products: 'zarmall_products_v2',
+  products: 'zarmall_products_v3',
   orders: 'zarmall_orders_v2',
   coupons: 'zarmall_coupons_v1',
   customerNotes: 'zarmall_customer_notes_v1',
@@ -245,16 +245,22 @@ export async function deleteProduct(productId: string): Promise<void> {
 
 export async function seedProductsToFirebase(): Promise<number> {
   if (!isFirebaseConfigured || !db) return 0;
-  const batch = writeBatch(db);
-  for (const product of SEED_PRODUCTS) {
-    batch.set(doc(db, 'products', product.id), stripUndefined(product), { merge: true });
+  const firestore = db;
+  // Write in chunks of 200 to stay comfortably under Firestore's 500-op batch limit
+  for (let i = 0; i < SEED_PRODUCTS.length; i += 200) {
+    const batch = writeBatch(firestore);
+    for (const product of SEED_PRODUCTS.slice(i, i + 200)) {
+      batch.set(doc(firestore, 'products', product.id), stripUndefined(product), { merge: true });
+    }
+    if (i + 200 >= SEED_PRODUCTS.length) {
+      batch.set(
+        doc(firestore, 'config', 'catalog'),
+        { initialized: true, updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+    }
+    await batch.commit();
   }
-  batch.set(
-    doc(db, 'config', 'catalog'),
-    { initialized: true, updatedAt: new Date().toISOString() },
-    { merge: true }
-  );
-  await batch.commit();
   return SEED_PRODUCTS.length;
 }
 
